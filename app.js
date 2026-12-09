@@ -169,72 +169,13 @@
     });
   }
 
-  /* -------------------- Initial State (Peugeot 407 1.6 2006) -------------------- */
+  /* -------------------- Initial State (Empty) -------------------- */
   function createInitialState() {
-    const carId = 'car-peugeot-407';
     return {
-      needsPlateSetup: true,
-      activeCarId: carId,
-      cars: [
-        {
-          id: carId,
-          make: 'Peugeot',
-          model: '407 1.6',
-          plate: '00-AA-06',
-          year: 2006,
-          fuel: 'Gasóleo',
-          km: 0,
-          vin: '',
-          specs: 'Óleo 5W-30 (PSA B71 2290) · Pneus 205/60 R16 · Pressão 2.3 bar'
-        }
-      ],
+      activeCarId: null,
+      cars: [],
       records: [],
-      reminders: [
-        {
-          id: uid(),
-          carId,
-          title: 'Próxima Revisão (Óleo e Filtros)',
-          category: 'revisao',
-          dueDate: null,
-          dueKm: null,
-          repeatMonths: 12,
-          repeatKm: 15000,
-          notes: 'Define a data ou os km da próxima revisão (ex.: a cada 15.000 km ou 12 meses).'
-        },
-        {
-          id: uid(),
-          carId,
-          title: 'Inspeção Periódica (IPO)',
-          category: 'ipo',
-          dueDate: null,
-          dueKm: null,
-          repeatMonths: 12,
-          repeatKm: null,
-          notes: 'Clica em Editar para definir o mês da tua matrícula.'
-        },
-        {
-          id: uid(),
-          carId,
-          title: 'Pagamento do IUC',
-          category: 'iuc',
-          dueDate: null,
-          dueKm: null,
-          repeatMonths: 12,
-          repeatKm: null,
-          notes: 'Portal das Finanças — definir mês limite.'
-        },
-        {
-          id: uid(),
-          carId,
-          title: 'Kit Correia de Distribuição e Bomba de Água',
-          category: 'substituicao',
-          dueDate: null,
-          dueKm: null,
-          repeatMonths: 60,
-          repeatKm: 120000,
-          notes: 'Anotar km/data previstos ou clicar em "Já troquei" se já substituíste.'
-        }
-      ],
+      reminders: [],
       anomalies: []
     };
   }
@@ -371,25 +312,29 @@
   /* -------------------- Rendering -------------------- */
   function render() {
     const car = getActiveCar();
-    $('#setup-banner').hidden = !(state.needsPlateSetup && car);
 
     const vehicleBar = $('#vehicle-bar');
     const kpiGrid = $('.kpi-grid');
     if (!car) {
       vehicleBar.hidden = true;
       kpiGrid.hidden = true;
-      $('#records-list').innerHTML = `
-        <div class="empty-state">
-          <h3>Insere uma matrícula acima para começar</h3>
-          <p>Ou adiciona o teu primeiro carro para registares tudo o que já trocaste e o que tens de trocar.</p>
-          <button type="button" class="btn btn-primary" id="btn-empty-add-car">+ Adicionar Carro por Matrícula</button>
+      const emptyMarkup = `
+        <div class="empty-state" style="grid-column:1/-1;">
+          <h3>Nenhum carro registado</h3>
+          <p>Insere a matrícula na barra acima ou clica abaixo para registares o teu primeiro carro.</p>
+          <button type="button" class="btn btn-primary" data-empty-add-car>+ Adicionar Matrícula</button>
         </div>
       `;
-      const addBtn = $('#btn-empty-add-car');
-      if (addBtn) addBtn.onclick = () => openCarModal();
-      $('#reminders-list').innerHTML = '';
-      $('#anomalies-list').innerHTML = '';
-      $('#garage-list').innerHTML = '';
+      $('#records-list').innerHTML = emptyMarkup;
+      $('#reminders-list').innerHTML = emptyMarkup;
+      $('#anomalies-list').innerHTML = emptyMarkup;
+      $('#garage-list').innerHTML = emptyMarkup;
+      $('#chart-yearly').innerHTML = '<p style="color:var(--text-muted);font-size:13.5px;margin:0;">Adiciona um carro para começar.</p>';
+      $('#chart-categories').innerHTML = '<p style="color:var(--text-muted);font-size:13.5px;margin:0;">Adiciona um carro para começar.</p>';
+      $('#chart-mileage').innerHTML = '<p style="color:var(--text-muted);font-size:13.5px;margin:0;">Adiciona um carro para começar.</p>';
+      $$('[data-empty-add-car]').forEach((btn) => {
+        btn.onclick = () => openCarModal();
+      });
       updateReminderBadges(0);
       updateAnomalyBadges(0);
       return;
@@ -1293,16 +1238,6 @@
       applyTheme(current === 'dark' ? 'light' : 'dark');
     });
 
-    // Initial Peugeot 407 setup banner
-    $('#btn-setup-peugeot').addEventListener('click', () => {
-      const car = getActiveCar();
-      if (car) openCarModal(car);
-    });
-    $('#btn-dismiss-setup').addEventListener('click', async () => {
-      state.needsPlateSetup = false;
-      await persistAndRender();
-    });
-
     // Click active plate badge to edit vehicle/plate
     $('#btn-edit-active-plate').addEventListener('click', () => {
       const car = getActiveCar();
@@ -1359,7 +1294,6 @@
         }
         if (!confirm('Importar este backup vai substituir os dados atuais neste dispositivo. Continuar?')) return;
         state = {
-          needsPlateSetup: false,
           activeCarId: imported.activeCarId || (imported.cars[0] ? imported.cars[0].id : null),
           cars: imported.cars,
           records: imported.records,
@@ -1378,7 +1312,7 @@
       if (!confirm('Tens a certeza que queres apagar TODOS os carros, histórico, alertas e anomalias? Esta ação não pode ser desfeita.')) {
         return;
       }
-      state = { needsPlateSetup: false, activeCarId: null, cars: [], records: [], reminders: [], anomalies: [] };
+      state = createInitialState();
       await persistAndRender();
       showToast('Todos os dados foram apagados');
     });
@@ -1619,7 +1553,6 @@
         state.activeCarId = carData.id;
       }
 
-      state.needsPlateSetup = false;
       closeModal('modal-car');
       await persistAndRender();
       showToast(id ? `Veículo ${carData.plate} atualizado` : `Matrícula ${carData.plate} adicionada`);
@@ -1979,6 +1912,18 @@
     if (loaded && Array.isArray(loaded.cars)) {
       state = loaded;
       if (!Array.isArray(state.anomalies)) state.anomalies = [];
+      // Remove legacy untouched seed car if user never edited it
+      if (
+        state.cars.length === 1 &&
+        state.cars[0].id === 'car-peugeot-407' &&
+        state.cars[0].plate === '00-AA-06' &&
+        Number(state.cars[0].km || 0) === 0 &&
+        state.records.length === 0 &&
+        state.anomalies.length === 0
+      ) {
+        state = createInitialState();
+        await Storage.save(state);
+      }
     } else {
       state = createInitialState();
       await Storage.save(state);

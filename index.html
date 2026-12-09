@@ -82,15 +82,6 @@
       </form>
     </section>
 
-    <!-- Initial Peugeot 407 setup prompt -->
-    <div class="setup-banner" id="setup-banner" hidden>
-      <span><strong>Peugeot 407 1.6 (2006) pronto!</strong> Define a tua matrícula real e a quilometragem atual para começares a registar.</span>
-      <div class="setup-banner-actions">
-        <button type="button" class="btn btn-sm btn-primary" id="btn-setup-peugeot">Definir Matrícula &amp; Km</button>
-        <button type="button" class="btn btn-sm btn-ghost" id="btn-dismiss-setup">Mais tarde</button>
-      </div>
-    </div>
-
     <!-- Active Vehicle Bar -->
     <section class="vehicle-bar" aria-label="Veículo selecionado" id="vehicle-bar">
       <div class="vehicle-left">
@@ -412,15 +403,15 @@
             </div>
             <div class="field">
               <label for="car-make">Marca *</label>
-              <input type="text" id="car-make" class="input" required placeholder="Ex.: Peugeot" />
+              <input type="text" id="car-make" class="input" required placeholder="Ex.: Renault, VW, BMW..." />
             </div>
             <div class="field">
               <label for="car-model">Modelo / Motor *</label>
-              <input type="text" id="car-model" class="input" required placeholder="Ex.: 407 1.6 HDi" />
+              <input type="text" id="car-model" class="input" required placeholder="Ex.: Clio 1.5 dCi" />
             </div>
             <div class="field">
               <label for="car-year">Ano *</label>
-              <input type="number" id="car-year" class="input tabular" min="1950" max="2035" required placeholder="Ex.: 2006" />
+              <input type="number" id="car-year" class="input tabular" min="1950" max="2035" required placeholder="Ex.: 2018" />
             </div>
             <div class="field">
               <label for="car-fuel">Combustível</label>
@@ -434,15 +425,15 @@
             </div>
             <div class="field full">
               <label for="car-km">Quilometragem atual (km) *</label>
-              <input type="number" id="car-km" class="input tabular" min="0" step="1" required placeholder="Ex.: 215000" />
+              <input type="number" id="car-km" class="input tabular" min="0" step="1" required placeholder="Ex.: 145000" />
             </div>
             <div class="field full">
               <label for="car-vin">Nº de Quadro / VIN (opcional)</label>
-              <input type="text" id="car-vin" class="input" placeholder="Ex.: VF36D9HZC..." style="text-transform:uppercase;" />
+              <input type="text" id="car-vin" class="input" placeholder="Opcional" style="text-transform:uppercase;" />
             </div>
             <div class="field full">
               <label for="car-specs">Especificações rápidas (óleo, pneus, filtros...)</label>
-              <textarea id="car-specs" class="textarea" placeholder="Ex.: Óleo 5W-30 (PSA B71 2290) · Pneus 205/60 R16 · Pressão 2.3 bar"></textarea>
+              <textarea id="car-specs" class="textarea" placeholder="Ex.: Óleo 5W-30 · Pneus 205/55 R16 · Pressão 2.3 bar"></textarea>
             </div>
           </div>
         </div>
