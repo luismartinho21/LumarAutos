@@ -150,7 +150,7 @@ body {
 }
 
 .brand-logo {
-  height: 30px;
+  height: 38px;
   width: auto;
   display: block;
   object-fit: contain;
@@ -202,7 +202,7 @@ body {
 
 @media (max-width: 520px) {
   .brand-logo {
-    height: 25px;
+    height: 32px;
   }
 }
 
