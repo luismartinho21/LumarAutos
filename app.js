@@ -234,9 +234,16 @@
           repeatKm: 120000,
           notes: 'Anotar km/data previstos ou clicar em "Já troquei" se já substituíste.'
         }
-      ]
+      ],
+      anomalies: []
     };
   }
+
+  const SEVERITIES = {
+    critica: { label: 'Crítica', badgeClass: 'status-danger', rank: 3 },
+    media: { label: 'Média', badgeClass: 'status-warn', rank: 2 },
+    baixa: { label: 'Baixa', badgeClass: 'status-neutral', rank: 1 }
+  };
 
   /* -------------------- App State -------------------- */
   let state = null;
@@ -244,7 +251,10 @@
   let filterCategory = 'all';
   let filterYear = 'all';
   let searchQuery = '';
+  let filterAnomStatus = 'open';
+  let anomSearchQuery = '';
   let draftPhotos = [];
+  let draftAnomPhotos = [];
   let deferredInstallPrompt = null;
 
   /* -------------------- DOM References -------------------- */
@@ -294,6 +304,20 @@
 
   function getCarReminders(carId) {
     return state.reminders.filter((r) => r.carId === carId);
+  }
+
+  function getCarAnomalies(carId) {
+    const list = Array.isArray(state.anomalies) ? state.anomalies : [];
+    return list
+      .filter((a) => a.carId === carId)
+      .sort((a, b) => {
+        if ((a.status === 'resolved') !== (b.status === 'resolved')) {
+          return a.status === 'resolved' ? 1 : -1;
+        }
+        const rankA = (SEVERITIES[a.severity] || SEVERITIES.media).rank;
+        const rankB = (SEVERITIES[b.severity] || SEVERITIES.media).rank;
+        return rankB - rankA || (b.date || '').localeCompare(a.date || '');
+      });
   }
 
   function evaluateReminder(rem, currentKm) {
@@ -364,8 +388,10 @@
       const addBtn = $('#btn-empty-add-car');
       if (addBtn) addBtn.onclick = () => openCarModal();
       $('#reminders-list').innerHTML = '';
+      $('#anomalies-list').innerHTML = '';
       $('#garage-list').innerHTML = '';
       updateReminderBadges(0);
+      updateAnomalyBadges(0);
       return;
     }
 
@@ -393,18 +419,32 @@
     }));
     reminders.sort((a, b) => b.eval.severity - a.eval.severity || a.eval.urgencyScore - b.eval.urgencyScore);
 
+    const anomalies = getCarAnomalies(car.id);
+    const openAnomCount = anomalies.filter((a) => a.status !== 'resolved').length;
+
     const urgentCount = reminders.filter((x) => x.eval.severity >= 1).length;
     updateReminderBadges(urgentCount);
+    updateAnomalyBadges(openAnomCount);
 
     renderKPIs(records, reminders);
     renderHistory(records, car);
     renderReminders(reminders);
+    renderAnomalies(anomalies);
     renderAnalytics(records);
     renderGarage(car.id);
   }
 
   function updateReminderBadges(count) {
     ['#badge-desktop-reminders', '#badge-mobile-reminders'].forEach((sel) => {
+      const el = $(sel);
+      if (!el) return;
+      el.hidden = count === 0;
+      el.textContent = String(count);
+    });
+  }
+
+  function updateAnomalyBadges(count) {
+    ['#badge-desktop-anomalies', '#badge-mobile-anomalies'].forEach((sel) => {
       const el = $(sel);
       if (!el) return;
       el.hidden = count === 0;
@@ -602,6 +642,92 @@
       .join('');
   }
 
+  function renderAnomalies(anomalies) {
+    const container = $('#anomalies-list');
+    if (!container) return;
+
+    const q = anomSearchQuery.trim().toLowerCase();
+    const filtered = anomalies.filter((a) => {
+      const isResolved = a.status === 'resolved';
+      if (filterAnomStatus === 'open' && isResolved) return false;
+      if (filterAnomStatus === 'resolved' && !isResolved) return false;
+      if (q) {
+        const hay = `${a.title} ${a.obdCode || ''} ${a.context || ''} ${a.notes || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    if (!filtered.length) {
+      const hasAny = anomalies.length > 0;
+      container.innerHTML = `
+        <div class="empty-state">
+          <h3>${hasAny ? 'Nenhuma anomalia neste filtro' : 'Sem anomalias detetadas'}</h3>
+          <p>${hasAny ? 'Experimenta mudar o filtro (Abertas / Resolvidas / Todas) ou limpar a pesquisa.' : 'Anota aqui qualquer barulho estranho, luz de aviso no quadrante, fuga ou erro OBD para não esqueceres na próxima ida à oficina.'}</p>
+          <button type="button" class="btn btn-primary" id="btn-empty-new-anom">+ Registar Anomalia</button>
+        </div>
+      `;
+      const btn = $('#btn-empty-new-anom');
+      if (btn) btn.onclick = () => openAnomalyModal();
+      return;
+    }
+
+    container.innerHTML = filtered
+      .map((a) => {
+        const sev = SEVERITIES[a.severity] || SEVERITIES.media;
+        const isResolved = a.status === 'resolved';
+        const photosHtml = (a.photos || []).length
+          ? `<div class="record-attachments">
+              ${a.photos
+                .map(
+                  (p, idx) => `
+                  <button type="button" class="attach-thumb" data-lightbox-anom="${escapeHtml(a.id)}" data-lightbox-idx="${idx}" title="Ver foto">
+                    <img src="${p.dataUrl}" alt="Foto da anomalia" loading="lazy" />
+                  </button>`
+                )
+                .join('')}
+            </div>`
+          : '';
+
+        return `
+          <article class="anomaly-card ${isResolved ? 'resolved' : ''}">
+            <div class="anomaly-head">
+              <div style="min-width:0;flex:1;">
+                <div class="anomaly-meta">
+                  <span class="status-badge ${isResolved ? 'status-ok' : sev.badgeClass}">
+                    ${isResolved ? 'Resolvida' : sev.label}
+                  </span>
+                  ${a.obdCode ? `<span class="obd-pill">OBD: ${escapeHtml(a.obdCode)}</span>` : ''}
+                  <span class="record-km tabular">Detetada: ${fmtDate(a.date)}${Number(a.km) > 0 ? ` · ${fmtKm(a.km)}` : ''}</span>
+                </div>
+                <h3 class="record-title">${escapeHtml(a.title)}</h3>
+                ${a.context ? `<div class="record-workshop">Quando acontece: ${escapeHtml(a.context)}</div>` : ''}
+                ${a.notes ? `<p class="record-notes">${escapeHtml(a.notes)}</p>` : ''}
+                ${isResolved && a.resolvedDate ? `<div class="record-workshop" style="color:var(--ok);margin-top:6px;">Resolvida em ${fmtDate(a.resolvedDate)}</div>` : ''}
+                ${photosHtml}
+              </div>
+            </div>
+            <div class="anomaly-foot">
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                ${
+                  isResolved
+                    ? `<button type="button" class="btn btn-sm" data-reopen-anom="${escapeHtml(a.id)}">Reabrir</button>`
+                    : `<button type="button" class="btn btn-sm btn-primary" data-resolve-rec-anom="${escapeHtml(a.id)}">Resolver no Histórico</button>
+                       <button type="button" class="btn btn-sm" data-to-rem-anom="${escapeHtml(a.id)}">Passar p/ A Trocar</button>
+                       <button type="button" class="btn btn-sm btn-ghost" data-quick-resolve-anom="${escapeHtml(a.id)}">Só marcar resolvida</button>`
+                }
+              </div>
+              <div style="display:flex;gap:4px;">
+                <button type="button" class="btn btn-sm btn-ghost" data-edit-anom="${escapeHtml(a.id)}">Editar</button>
+                <button type="button" class="btn btn-sm btn-ghost" data-del-anom="${escapeHtml(a.id)}" style="color:var(--danger);">Apagar</button>
+              </div>
+            </div>
+          </article>
+        `;
+      })
+      .join('');
+  }
+
   function renderAnalytics(records) {
     // 1. Yearly Bar Chart (SVG)
     const yearlyMap = new Map();
@@ -745,6 +871,7 @@
       .map((car) => {
         const recs = getCarRecords(car.id);
         const rems = getCarReminders(car.id);
+        const openAnoms = getCarAnomalies(car.id).filter((a) => a.status !== 'resolved').length;
         const total = recs.reduce((s, r) => s + Number(r.cost || 0), 0);
         const isSel = car.id === activeId;
         return `
@@ -760,7 +887,7 @@
               </div>
             </div>
             <div class="car-card-specs">
-              <div><strong>${recs.length}</strong> trocas registadas · <strong>${rems.length}</strong> em alerta · Total: <strong class="tabular">${fmtEur(total)}</strong></div>
+              <div><strong>${recs.length}</strong> trocas · <strong>${rems.length}</strong> a trocar${openAnoms ? ` · <strong style="color:var(--danger);">${openAnoms} anomalia${openAnoms === 1 ? '' : 's'}</strong>` : ''} · Total: <strong class="tabular">${fmtEur(total)}</strong></div>
               ${car.vin ? `<div style="margin-top:3px;">VIN: <span style="font-family:var(--font-mono);">${escapeHtml(car.vin)}</span></div>` : ''}
               ${car.specs ? `<div style="margin-top:3px;">${escapeHtml(car.specs)}</div>` : ''}
             </div>
@@ -793,7 +920,21 @@
       .join('');
   }
 
-  function openRecordModal(record = null, fromReminder = null, preset = null) {
+  function renderDraftAnomPhotos() {
+    const list = $('#anom-photo-previews');
+    if (!list) return;
+    list.innerHTML = draftAnomPhotos
+      .map(
+        (p, idx) => `
+        <div class="photo-preview-item">
+          <img src="${p.dataUrl}" alt="Pré-visualização" />
+          <button type="button" class="photo-remove-btn" data-remove-anom-photo="${idx}" aria-label="Remover foto">×</button>
+        </div>`
+      )
+      .join('');
+  }
+
+  function openRecordModal(record = null, fromReminder = null, preset = null, fromAnomaly = null) {
     const car = getActiveCar();
     if (!car) {
       openCarModal();
@@ -802,11 +943,14 @@
     $('#form-record').reset();
     $('#rec-id').value = record ? record.id : '';
     $('#rec-from-reminder-id').value = fromReminder ? fromReminder.id : '';
+    $('#rec-from-anomaly-id').value = fromAnomaly ? fromAnomaly.id : '';
     $('#modal-record-title').textContent = record
       ? 'Editar Intervenção'
       : fromReminder
         ? `Já troquei: ${fromReminder.title}`
-        : 'Registar Intervenção';
+        : fromAnomaly
+          ? `Resolver anomalia: ${fromAnomaly.title}`
+          : 'Registar Intervenção';
 
     // Populate car selector by matrícula
     const targetCarId = record ? record.carId : car.id;
@@ -818,21 +962,31 @@
       ? record.title
       : fromReminder
         ? fromReminder.title
-        : preset
-          ? preset.title
-          : '';
+        : fromAnomaly
+          ? `Reparação: ${fromAnomaly.title}`
+          : preset
+            ? preset.title
+            : '';
     $('#rec-category').value = record
       ? record.category
       : fromReminder && ['revisao', 'manutencao', 'substituicao', 'ipo', 'outro'].includes(fromReminder.category)
         ? fromReminder.category
-        : preset
-          ? preset.cat
-          : 'revisao';
+        : fromAnomaly
+          ? 'manutencao'
+          : preset
+            ? preset.cat
+            : 'revisao';
     $('#rec-date').value = record ? record.date : todayISO();
     $('#rec-km').value = record ? record.km : car.km || '';
     $('#rec-cost').value = record && record.cost ? record.cost : '';
     $('#rec-workshop').value = record ? record.workshop || '' : '';
-    $('#rec-notes').value = record ? record.notes || '' : fromReminder ? fromReminder.notes || '' : '';
+    $('#rec-notes').value = record
+      ? record.notes || ''
+      : fromReminder
+        ? fromReminder.notes || ''
+        : fromAnomaly
+          ? [fromAnomaly.obdCode ? `Erro OBD: ${fromAnomaly.obdCode}` : null, fromAnomaly.notes || null].filter(Boolean).join('\n')
+          : '';
 
     draftPhotos = record && Array.isArray(record.photos) ? record.photos.map((p) => ({ ...p })) : [];
     renderDraftPhotos();
@@ -879,12 +1033,35 @@
     openModal('modal-reminder');
   }
 
+  function openAnomalyModal(anom = null) {
+    const car = getActiveCar();
+    if (!car) {
+      openCarModal();
+      return;
+    }
+    $('#form-anomaly').reset();
+    $('#anom-id').value = anom ? anom.id : '';
+    $('#modal-anomaly-title').textContent = anom ? 'Editar Anomalia' : 'Registar Anomalia Detetada';
+    $('#anom-title').value = anom ? anom.title : '';
+    $('#anom-severity').value = anom ? anom.severity || 'media' : 'media';
+    $('#anom-status').value = anom ? anom.status || 'open' : 'open';
+    $('#anom-date').value = anom ? anom.date || todayISO() : todayISO();
+    $('#anom-km').value = anom && anom.km ? anom.km : car.km || '';
+    $('#anom-obd').value = anom ? anom.obdCode || '' : '';
+    $('#anom-context').value = anom ? anom.context || '' : '';
+    $('#anom-notes').value = anom ? anom.notes || '' : '';
+    draftAnomPhotos = anom && Array.isArray(anom.photos) ? anom.photos.map((p) => ({ ...p })) : [];
+    renderDraftAnomPhotos();
+    openModal('modal-anomaly');
+  }
+
   /* -------------------- Print / Export -------------------- */
   function printServiceReport() {
     const car = getActiveCar();
     if (!car) return;
     const records = getCarRecords(car.id);
     const reminders = getCarReminders(car.id);
+    const openAnomalies = getCarAnomalies(car.id).filter((a) => a.status !== 'resolved');
     const total = records.reduce((s, r) => s + Number(r.cost || 0), 0);
 
     const rows = records
@@ -915,6 +1092,19 @@
           <td>${rem.dueKm ? fmtKm(rem.dueKm) : '—'}</td>
         </tr>`
       )
+      .join('');
+
+    const anomRows = openAnomalies
+      .map((a) => {
+        const sev = (SEVERITIES[a.severity] || SEVERITIES.media).label;
+        return `
+        <tr>
+          <td>${fmtDate(a.date)}</td>
+          <td>${escapeHtml(sev)}</td>
+          <td>${escapeHtml(a.obdCode || '—')}</td>
+          <td><strong>${escapeHtml(a.title)}</strong>${a.notes ? `<div style="margin-top:2px;color:#444;">${escapeHtml(a.notes)}</div>` : ''}</td>
+        </tr>`;
+      })
       .join('');
 
     $('#print-report').innerHTML = `
@@ -957,6 +1147,15 @@
              <table class="print-table">
                <thead><tr><th>Item</th><th>Data Prevista</th><th>Km Previstos</th></tr></thead>
                <tbody>${remRows}</tbody>
+             </table>`
+          : ''
+      }
+      ${
+        openAnomalies.length
+          ? `<h2 style="font-size:14px;margin:14px 0 8px;">Anomalias em Aberto</h2>
+             <table class="print-table">
+               <thead><tr><th>Data</th><th>Gravidade</th><th>OBD</th><th>Descrição</th></tr></thead>
+               <tbody>${anomRows}</tbody>
              </table>`
           : ''
       }
@@ -1139,6 +1338,7 @@
     $('#btn-new-record-top').addEventListener('click', () => openRecordModal());
     $('#btn-new-record-history').addEventListener('click', () => openRecordModal());
     $('#btn-new-reminder').addEventListener('click', () => openReminderModal());
+    $('#btn-new-anomaly').addEventListener('click', () => openAnomalyModal());
     $('#btn-new-car').addEventListener('click', () => openCarModal());
     $('#btn-print-report').addEventListener('click', printServiceReport);
     $('#btn-print-report-garage').addEventListener('click', printServiceReport);
@@ -1163,7 +1363,8 @@
           activeCarId: imported.activeCarId || (imported.cars[0] ? imported.cars[0].id : null),
           cars: imported.cars,
           records: imported.records,
-          reminders: Array.isArray(imported.reminders) ? imported.reminders : []
+          reminders: Array.isArray(imported.reminders) ? imported.reminders : [],
+          anomalies: Array.isArray(imported.anomalies) ? imported.anomalies : []
         };
         await persistAndRender();
         showToast('Backup importado com sucesso');
@@ -1174,10 +1375,10 @@
 
     // Reset all
     $('#btn-reset-all').addEventListener('click', async () => {
-      if (!confirm('Tens a certeza que queres apagar TODOS os carros, histórico e alertas? Esta ação não pode ser desfeita.')) {
+      if (!confirm('Tens a certeza que queres apagar TODOS os carros, histórico, alertas e anomalias? Esta ação não pode ser desfeita.')) {
         return;
       }
-      state = { needsPlateSetup: false, activeCarId: null, cars: [], records: [], reminders: [] };
+      state = { needsPlateSetup: false, activeCarId: null, cars: [], records: [], reminders: [], anomalies: [] };
       await persistAndRender();
       showToast('Todos os dados foram apagados');
     });
@@ -1202,6 +1403,50 @@
       $$('#category-pills .pill').forEach((p) => p.classList.toggle('active', p === pill));
       const car = getActiveCar();
       if (car) renderHistory(getCarRecords(car.id), car);
+    });
+
+    // Anomalies search & status filter
+    $('#search-anomalies').addEventListener('input', (e) => {
+      anomSearchQuery = e.target.value;
+      const car = getActiveCar();
+      if (car) renderAnomalies(getCarAnomalies(car.id));
+    });
+
+    $('#anomaly-status-pills').addEventListener('click', (e) => {
+      const pill = e.target.closest('.pill');
+      if (!pill) return;
+      filterAnomStatus = pill.dataset.anomStatus;
+      $$('#anomaly-status-pills .pill').forEach((p) => p.classList.toggle('active', p === pill));
+      const car = getActiveCar();
+      if (car) renderAnomalies(getCarAnomalies(car.id));
+    });
+
+    $('#anomaly-quick-chips').addEventListener('click', (e) => {
+      const chip = e.target.closest('.quick-chip');
+      if (!chip) return;
+      $('#anom-title').value = chip.dataset.title;
+      $('#anom-severity').value = chip.dataset.sev || 'media';
+    });
+
+    $('#anom-photos').addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      e.target.value = '';
+      for (const file of files.slice(0, 6)) {
+        try {
+          const compressed = await compressImage(file);
+          draftAnomPhotos.push(compressed);
+        } catch {
+          showToast(`Não foi possível processar ${file.name}`);
+        }
+      }
+      renderDraftAnomPhotos();
+    });
+
+    $('#anom-photo-previews').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-remove-anom-photo]');
+      if (!btn) return;
+      draftAnomPhotos.splice(Number(btn.dataset.removeAnomPhoto), 1);
+      renderDraftAnomPhotos();
     });
 
     // Quick chips in Record modal
@@ -1271,6 +1516,7 @@
 
       const id = $('#rec-id').value;
       const fromRemId = $('#rec-from-reminder-id').value;
+      const fromAnomId = $('#rec-from-anomaly-id').value;
       const recordData = {
         id: id || uid(),
         carId: car.id,
@@ -1308,6 +1554,14 @@
         }
       }
 
+      if (fromAnomId) {
+        const anom = (state.anomalies || []).find((a) => a.id === fromAnomId);
+        if (anom) {
+          anom.status = 'resolved';
+          anom.resolvedDate = recordData.date;
+        }
+      }
+
       if (!id && !fromRemId && $('#rec-schedule-next').checked) {
         const months = Number($('#rec-next-months').value || 0);
         const kmDelta = Number($('#rec-next-km-delta').value || 0);
@@ -1328,7 +1582,7 @@
 
       closeModal('modal-record');
       await persistAndRender();
-      showToast(id ? 'Registo atualizado' : `Guardado na matrícula ${car.plate.toUpperCase()}`);
+      showToast(fromAnomId ? 'Anomalia resolvida e guardada no histórico' : id ? 'Registo atualizado' : `Guardado na matrícula ${car.plate.toUpperCase()}`);
     });
 
     // Submit Car
@@ -1402,6 +1656,47 @@
       showToast(id ? 'Item atualizado' : 'Adicionado a "A Trocar & Alertas"');
     });
 
+    // Submit Anomaly
+    $('#form-anomaly').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const car = getActiveCar();
+      if (!car) return;
+      if (!Array.isArray(state.anomalies)) state.anomalies = [];
+
+      const id = $('#anom-id').value;
+      const status = $('#anom-status').value || 'open';
+      const existing = id ? state.anomalies.find((a) => a.id === id) : null;
+      const anomData = {
+        id: id || uid(),
+        carId: car.id,
+        title: $('#anom-title').value.trim(),
+        severity: $('#anom-severity').value || 'media',
+        status,
+        date: $('#anom-date').value || todayISO(),
+        km: $('#anom-km').value ? Math.max(0, Number($('#anom-km').value)) : null,
+        obdCode: $('#anom-obd').value.trim().toUpperCase(),
+        context: $('#anom-context').value.trim(),
+        notes: $('#anom-notes').value.trim(),
+        photos: draftAnomPhotos.slice(),
+        resolvedDate: status === 'resolved' ? (existing && existing.resolvedDate ? existing.resolvedDate : todayISO()) : null
+      };
+
+      if (id) {
+        const idx = state.anomalies.findIndex((a) => a.id === id);
+        if (idx >= 0) state.anomalies[idx] = anomData;
+      } else {
+        state.anomalies.push(anomData);
+      }
+
+      if (anomData.km && anomData.km > Number(car.km || 0)) {
+        car.km = anomData.km;
+      }
+
+      closeModal('modal-anomaly');
+      await persistAndRender();
+      showToast(id ? 'Anomalia atualizada' : 'Anomalia registada');
+    });
+
     // Delegated clicks inside lists
     $('#records-list').addEventListener('click', async (e) => {
       const quickStart = e.target.closest('[data-quick-start]');
@@ -1460,6 +1755,81 @@
       }
     });
 
+    $('#anomalies-list').addEventListener('click', async (e) => {
+      const resRecBtn = e.target.closest('[data-resolve-rec-anom]');
+      if (resRecBtn) {
+        const anom = (state.anomalies || []).find((a) => a.id === resRecBtn.dataset.resolveRecAnom);
+        if (anom) openRecordModal(null, null, null, anom);
+        return;
+      }
+      const toRemBtn = e.target.closest('[data-to-rem-anom]');
+      if (toRemBtn) {
+        const anom = (state.anomalies || []).find((a) => a.id === toRemBtn.dataset.toRemAnom);
+        if (anom) {
+          state.reminders.push({
+            id: uid(),
+            carId: anom.carId,
+            title: `Resolver: ${anom.title}`,
+            category: 'manutencao',
+            dueDate: null,
+            dueKm: null,
+            repeatMonths: null,
+            repeatKm: null,
+            notes: [anom.obdCode ? `OBD: ${anom.obdCode}` : null, anom.notes || null].filter(Boolean).join(' · ')
+          });
+          await persistAndRender();
+          showToast('Adicionado a "A Trocar & Alertas"');
+        }
+        return;
+      }
+      const quickResBtn = e.target.closest('[data-quick-resolve-anom]');
+      if (quickResBtn) {
+        const anom = (state.anomalies || []).find((a) => a.id === quickResBtn.dataset.quickResolveAnom);
+        if (anom) {
+          anom.status = 'resolved';
+          anom.resolvedDate = todayISO();
+          await persistAndRender();
+          showToast('Anomalia marcada como resolvida');
+        }
+        return;
+      }
+      const reopenBtn = e.target.closest('[data-reopen-anom]');
+      if (reopenBtn) {
+        const anom = (state.anomalies || []).find((a) => a.id === reopenBtn.dataset.reopenAnom);
+        if (anom) {
+          anom.status = 'open';
+          anom.resolvedDate = null;
+          await persistAndRender();
+          showToast('Anomalia reaberta');
+        }
+        return;
+      }
+      const editBtn = e.target.closest('[data-edit-anom]');
+      if (editBtn) {
+        const anom = (state.anomalies || []).find((a) => a.id === editBtn.dataset.editAnom);
+        if (anom) openAnomalyModal(anom);
+        return;
+      }
+      const delBtn = e.target.closest('[data-del-anom]');
+      if (delBtn) {
+        if (!confirm('Apagar esta anomalia?')) return;
+        state.anomalies = (state.anomalies || []).filter((a) => a.id !== delBtn.dataset.delAnom);
+        await persistAndRender();
+        showToast('Anomalia apagada');
+        return;
+      }
+      const thumb = e.target.closest('[data-lightbox-anom]');
+      if (thumb) {
+        const anom = (state.anomalies || []).find((a) => a.id === thumb.dataset.lightboxAnom);
+        const photo = anom && anom.photos && anom.photos[Number(thumb.dataset.lightboxIdx)];
+        if (photo) {
+          $('#lightbox-img').src = photo.dataUrl;
+          $('#lightbox-caption').textContent = `${anom.title} — ${photo.name || 'Foto'}`;
+          openModal('modal-lightbox');
+        }
+      }
+    });
+
     $('#garage-list').addEventListener('click', async (e) => {
       const selBtn = e.target.closest('[data-select-car]');
       if (selBtn) {
@@ -1482,6 +1852,7 @@
         state.cars = state.cars.filter((c) => c.id !== car.id);
         state.records = state.records.filter((r) => r.carId !== car.id);
         state.reminders = state.reminders.filter((r) => r.carId !== car.id);
+        state.anomalies = (state.anomalies || []).filter((a) => a.carId !== car.id);
         if (state.activeCarId === car.id) {
           state.activeCarId = state.cars[0] ? state.cars[0].id : null;
         }
@@ -1532,6 +1903,7 @@
     const loaded = await Storage.load();
     if (loaded && Array.isArray(loaded.cars)) {
       state = loaded;
+      if (!Array.isArray(state.anomalies)) state.anomalies = [];
     } else {
       state = createInitialState();
       await Storage.save(state);

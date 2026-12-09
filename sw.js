@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lumarautos-v1';
+const CACHE_NAME = 'lumarautos-v2';
 const STATIC_ASSETS = [
   './',
   './index.html',

@@ -39,6 +39,10 @@
           A Trocar &amp; Alertas
           <span class="nav-badge" id="badge-desktop-reminders" hidden>0</span>
         </button>
+        <button type="button" class="nav-btn" data-tab="anomalies" id="nav-desktop-anomalies">
+          Anomalias
+          <span class="nav-badge" id="badge-desktop-anomalies" hidden>0</span>
+        </button>
         <button type="button" class="nav-btn" data-tab="analytics" id="nav-desktop-analytics">
           Custos &amp; Km
         </button>
@@ -192,6 +196,31 @@
       <div class="reminders-grid" id="reminders-list"></div>
     </section>
 
+    <!-- VIEW 3: ANOMALIES (ANOMALIAS DETETADAS) -->
+    <section class="view-panel" id="view-anomalies" aria-labelledby="heading-anomalies">
+      <div class="section-header">
+        <h2 class="section-title" id="heading-anomalies">Anomalias Detetadas</h2>
+        <button type="button" class="btn btn-sm btn-primary" id="btn-new-anomaly">+ Registar Anomalia</button>
+      </div>
+
+      <div class="toolbar">
+        <div class="search-box">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+          </svg>
+          <input type="search" id="search-anomalies" class="input" placeholder="Procurar sintoma, erro OBD (ex.: P0401), barulho..." aria-label="Procurar anomalias" />
+        </div>
+      </div>
+
+      <div class="filter-pills" id="anomaly-status-pills" role="group" aria-label="Filtrar anomalias por estado" style="margin-bottom:14px;">
+        <button type="button" class="pill active" data-anom-status="open">Abertas</button>
+        <button type="button" class="pill" data-anom-status="resolved">Resolvidas</button>
+        <button type="button" class="pill" data-anom-status="all">Todas</button>
+      </div>
+
+      <div class="anomalies-list" id="anomalies-list"></div>
+    </section>
+
     <!-- VIEW 3: ANALYTICS -->
     <section class="view-panel" id="view-analytics" aria-labelledby="heading-analytics">
       <div class="section-header">
@@ -249,6 +278,11 @@
       <span>A Trocar</span>
       <span class="nav-badge" id="badge-mobile-reminders" hidden>0</span>
     </button>
+    <button type="button" class="nav-btn" data-tab="anomalies" id="nav-mobile-anomalies">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+      <span>Anomalias</span>
+      <span class="nav-badge" id="badge-mobile-anomalies" hidden>0</span>
+    </button>
     <button type="button" class="nav-btn" data-tab="analytics" id="nav-mobile-analytics">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
       <span>Custos</span>
@@ -270,6 +304,7 @@
         <div class="modal-body">
           <input type="hidden" id="rec-id" />
           <input type="hidden" id="rec-from-reminder-id" />
+          <input type="hidden" id="rec-from-anomaly-id" />
 
           <div class="field">
             <label for="rec-car-id">Matrícula / Veículo *</label>
@@ -490,6 +525,92 @@
         <div class="modal-footer">
           <button type="button" class="btn" data-close-modal="modal-reminder">Cancelar</button>
           <button type="submit" class="btn btn-primary">Guardar em "A Trocar"</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Anomaly (Add/Edit) -->
+  <div class="modal-backdrop" id="modal-anomaly" role="dialog" aria-modal="true" aria-labelledby="modal-anomaly-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-anomaly-title">Registar Anomalia Detetada</h2>
+        <button type="button" class="btn btn-ghost btn-icon" data-close-modal="modal-anomaly" aria-label="Fechar">✕</button>
+      </div>
+      <form id="form-anomaly">
+        <div class="modal-body">
+          <input type="hidden" id="anom-id" />
+          <div class="field">
+            <label>Sintomas frequentes</label>
+            <div class="quick-chips" id="anomaly-quick-chips">
+              <button type="button" class="quick-chip" data-title="Luz de motor / Sistema antipoluição" data-sev="critica">Luz motor / FAP</button>
+              <button type="button" class="quick-chip" data-title="Barulho / Vibração anormal" data-sev="media">Barulho / Vibração</button>
+              <button type="button" class="quick-chip" data-title="Fuga de óleo ou líquido" data-sev="critica">Fuga óleo / água</button>
+              <button type="button" class="quick-chip" data-title="Perda de potência / Modo segurança" data-sev="critica">Perda potência</button>
+              <button type="button" class="quick-chip" data-title="Aviso ABS / ESP / Travões" data-sev="critica">ABS / Travões</button>
+              <button type="button" class="quick-chip" data-title="Dificuldade ao arrancar a frio" data-sev="media">Arranque a frio</button>
+              <button type="button" class="quick-chip" data-title="Erro elétrico / Sensor / Vidro" data-sev="baixa">Elétrica / Sensor</button>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="field full">
+              <label for="anom-title">Anomalia / Sintoma *</label>
+              <input type="text" id="anom-title" class="input" required placeholder="Ex.: Barulho na roda dianteira direita, luz antipoluição..." />
+            </div>
+
+            <div class="field">
+              <label for="anom-severity">Gravidade *</label>
+              <select id="anom-severity" class="select" required>
+                <option value="critica">Crítica (resolver já)</option>
+                <option value="media" selected>Média (acompanhar / oficina)</option>
+                <option value="baixa">Baixa (monitorizar)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="anom-status">Estado</label>
+              <select id="anom-status" class="select">
+                <option value="open">Aberta (por resolver)</option>
+                <option value="resolved">Resolvida</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="anom-date">Data detetada *</label>
+              <input type="date" id="anom-date" class="input" required />
+            </div>
+
+            <div class="field">
+              <label for="anom-km">Quilometragem (km)</label>
+              <input type="number" id="anom-km" class="input tabular" min="0" step="1" placeholder="Ex.: 215000" />
+            </div>
+
+            <div class="field">
+              <label for="anom-obd">Código de erro OBD (opcional)</label>
+              <input type="text" id="anom-obd" class="input" placeholder="Ex.: P0401, P1351" style="text-transform:uppercase;font-family:var(--font-mono);" />
+            </div>
+
+            <div class="field">
+              <label for="anom-context">Quando acontece? (opcional)</label>
+              <input type="text" id="anom-context" class="input" placeholder="Ex.: A frio, em subida, ao travar..." />
+            </div>
+
+            <div class="field full">
+              <label for="anom-notes">Descrição / Notas de diagnóstico</label>
+              <textarea id="anom-notes" class="textarea" placeholder="Detalhes do sintoma, leitura do mecânico ou máquina de diagnóstico..."></textarea>
+            </div>
+
+            <div class="field full">
+              <label for="anom-photos">Fotos (quadrante, peça, diagnóstico OBD)</label>
+              <input type="file" id="anom-photos" class="input" accept="image/*" multiple />
+              <div class="photo-preview-list" id="anom-photo-previews"></div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn" data-close-modal="modal-anomaly">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar Anomalia</button>
         </div>
       </form>
     </div>
