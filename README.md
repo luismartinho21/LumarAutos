@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="./icons/logo.png" alt="LumarAutos" width="320" />
+</p>
+
 # LumarAutos — Histórico do Carro por Matrícula (PWA)
 
 Aplicação web instalável (PWA) e 100% offline para gerir, por **matrícula**, tudo o que já trocaste e o que tens de trocar no teu carro: revisões, manutenções, substituições de peças, quilometragem, custos, fotos de faturas e alertas (Revisão, IPO, IUC, Seguro, Distribuição).

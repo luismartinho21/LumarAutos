@@ -1,33 +1,35 @@
 {
-  "name": "LumarAutos — Histórico do Carro por Matrícula",
+  "id": "./",
+  "name": "LumarAutos — Histórico do Carro",
   "short_name": "LumarAutos",
-  "description": "Regista por matrícula tudo o que já trocaste e o que tens de trocar no teu carro: revisões, manutenções, substituições, custos, faturas e alertas.",
+  "description": "Regista por matrícula tudo o que já trocaste, anomalias detetadas e o que tens de trocar no teu carro.",
   "lang": "pt-PT",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait-primary",
-  "background_color": "#f5f4f0",
-  "theme_color": "#0f4c5c",
+  "background_color": "#165566",
+  "theme_color": "#165566",
   "categories": ["utilities", "lifestyle", "productivity"],
   "icons": [
-    {
-      "src": "./icons/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
-    },
     {
       "src": "./icons/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
       "src": "./icons/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

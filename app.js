@@ -1114,7 +1114,7 @@
           <div>Matrícula: <strong>${escapeHtml(car.plate.toUpperCase())}</strong> · ${car.year} · ${escapeHtml(car.fuel || '')}</div>
         </div>
         <div style="text-align:right;">
-          <div><strong>LumarAutos</strong></div>
+          <img src="./icons/logo.png" alt="LumarAutos" style="height:28px;margin-bottom:4px;display:inline-block;" />
           <div>Emitido em ${fmtDate(todayISO())}</div>
         </div>
       </div>
@@ -1876,22 +1876,97 @@
       }
     });
 
-    // PWA Install Prompt
+    // PWA Install Prompt & Fallback Guide
+    const isStandalone = () =>
+      window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+    const installBtn = $('#btn-install-pwa');
+    if (isStandalone()) {
+      installBtn.hidden = true;
+    }
+
+    function openInstallGuide() {
+      const ua = navigator.userAgent || '';
+      const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const isAndroid = /Android/i.test(ua);
+      const isInApp = /FBAN|FBAV|Instagram|WhatsApp|Line\/|MicroMessenger|wv\)/i.test(ua);
+
+      let html = '';
+      if (isInApp) {
+        html += '<p style="margin:0 0 10px;font-size:13px;color:var(--warn);"><strong>Estás num browser interno de outra app.</strong> Copia o link abaixo e abre no <strong>Chrome</strong> ou <strong>Safari</strong> para instalar.</p>';
+      }
+
+      if (isIOS) {
+        html += `
+          <ol class="install-steps">
+            <li>Abre este site no <strong>Safari</strong> (se ainda não estiveres no Safari).</li>
+            <li>Toca no botão <strong>Partilhar</strong> (quadrado com seta para cima na barra inferior).</li>
+            <li>Desliza para baixo e escolhe <strong>Adicionar ao ecrã principal</strong> → <strong>Adicionar</strong>.</li>
+          </ol>`;
+      } else if (isAndroid) {
+        html += `
+          <ol class="install-steps">
+            <li>Abre este link no <strong>Google Chrome</strong> ou <strong>Edge</strong>.</li>
+            <li>Toca nos <strong>3 pontinhos (⋮)</strong> no canto superior direito.</li>
+            <li>Escolhe <strong>Instalar aplicação</strong> ou <strong>Adicionar ao ecrã principal</strong> e confirma.</li>
+          </ol>`;
+      } else {
+        html += `
+          <ol class="install-steps">
+            <li>No <strong>Chrome</strong> ou <strong>Edge</strong>, clica no ícone de <strong>Instalar</strong> no lado direito da barra de endereço.</li>
+            <li>Ou abre o menu <strong>⋮</strong> → <strong>Guardar e partilhar</strong> → <strong>Instalar LumarAutos</strong>.</li>
+          </ol>`;
+      }
+
+      $('#install-guide-content').innerHTML = html;
+      openModal('modal-install');
+    }
+
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredInstallPrompt = e;
-      $('#btn-install-pwa').hidden = false;
+      if (!isStandalone()) installBtn.hidden = false;
     });
 
-    $('#btn-install-pwa').addEventListener('click', async () => {
-      if (!deferredInstallPrompt) return;
-      deferredInstallPrompt.prompt();
-      const { outcome } = await deferredInstallPrompt.userChoice;
-      if (outcome === 'accepted') {
-        $('#btn-install-pwa').hidden = true;
-        showToast('LumarAutos instalado!');
-      }
+    window.addEventListener('appinstalled', () => {
       deferredInstallPrompt = null;
+      installBtn.hidden = true;
+      closeModal('modal-install');
+      showToast('LumarAutos instalada com sucesso!');
+    });
+
+    installBtn.addEventListener('click', async () => {
+      if (isStandalone()) {
+        showToast('A app LumarAutos já está instalada!');
+        installBtn.hidden = true;
+        return;
+      }
+      if (deferredInstallPrompt) {
+        try {
+          await deferredInstallPrompt.prompt();
+          const { outcome } = await deferredInstallPrompt.userChoice;
+          deferredInstallPrompt = null;
+          if (outcome === 'accepted') {
+            installBtn.hidden = true;
+            showToast('A instalar LumarAutos...');
+          } else {
+            showToast('Podes instalar a qualquer momento.');
+          }
+          return;
+        } catch {
+          deferredInstallPrompt = null;
+        }
+      }
+      openInstallGuide();
+    });
+
+    $('#btn-copy-app-url').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        showToast('Link copiado! Abre no Chrome ou Safari.');
+      } catch {
+        showToast(window.location.href);
+      }
     });
   }
 
@@ -1911,7 +1986,7 @@
     render();
 
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
     }
   }
 

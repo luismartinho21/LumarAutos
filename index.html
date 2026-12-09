@@ -5,30 +5,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>LumarAutos — Histórico do Carro por Matrícula</title>
   <meta name="description" content="LumarAutos: regista por matrícula tudo o que já trocaste e o que tens de trocar no teu carro — revisões, manutenções, substituições, custos, faturas e alertas offline." />
-  <meta name="theme-color" content="#0f4c5c" />
+  <meta name="theme-color" content="#165566" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="LumarAutos" />
   <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
-  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
-        <div class="brand-mark" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M5 17h14v-5l-2.2-5.2A2 2 0 0 0 15 5.5H9a2 2 0 0 0-1.8 1.3L5 12v5Z"/>
-            <circle cx="7.5" cy="17.5" r="2"/>
-            <circle cx="16.5" cy="17.5" r="2"/>
-          </svg>
-        </div>
-        <div class="brand-text">
-          <h1 class="brand-title">LumarAutos</h1>
-          <span class="brand-sub">Histórico por matrícula</span>
-        </div>
+        <h1 class="sr-only">LumarAutos — Histórico do Carro por Matrícula</h1>
+        <img src="./icons/logo.png" alt="LumarAutos" class="brand-logo brand-logo-light" />
+        <img src="./icons/logo-dark.png" alt="LumarAutos" class="brand-logo brand-logo-dark" />
       </div>
 
       <nav class="desktop-nav" aria-label="Navegação principal">
@@ -52,7 +45,7 @@
       </nav>
 
       <div class="topbar-actions">
-        <button type="button" class="btn btn-sm" id="btn-install-pwa" hidden>Instalar App</button>
+        <button type="button" class="btn btn-sm" id="btn-install-pwa" title="Instalar LumarAutos no telemóvel ou PC">Instalar App</button>
         <button type="button" class="btn btn-icon" id="btn-toggle-theme" title="Alternar tema claro/escuro" aria-label="Alternar tema">
           <svg id="icon-theme" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
@@ -647,6 +640,30 @@
       </div>
       <div class="modal-body">
         <img id="lightbox-img" class="lightbox-img" alt="Fatura anexada" />
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Install PWA Guide -->
+  <div class="modal-backdrop" id="modal-install" role="dialog" aria-modal="true" aria-labelledby="modal-install-title">
+    <div class="modal" style="max-width:460px;">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-install-title">Instalar LumarAutos</h2>
+        <button type="button" class="btn btn-ghost btn-icon" data-close-modal="modal-install" aria-label="Fechar">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="install-hero">
+          <img src="./icons/icon-192.png" alt="Ícone LumarAutos" class="install-hero-icon" />
+          <div>
+            <div style="font-weight:700;font-size:15px;">LumarAutos</div>
+            <div style="font-size:12.5px;color:var(--text-muted);">App offline no ecrã principal — sem precisar de loja</div>
+          </div>
+        </div>
+        <div id="install-guide-content"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-sm" id="btn-copy-app-url">Copiar link</button>
+        <button type="button" class="btn btn-primary btn-sm" data-close-modal="modal-install">Entendido</button>
       </div>
     </div>
   </div>
