@@ -36,6 +36,9 @@
           Anomalias
           <span class="nav-badge" id="badge-desktop-anomalies" hidden>0</span>
         </button>
+        <button type="button" class="nav-btn" data-tab="help" id="nav-desktop-help">
+          Ajuda &amp; Reparação
+        </button>
         <button type="button" class="nav-btn" data-tab="analytics" id="nav-desktop-analytics">
           Custos &amp; Km
         </button>
@@ -205,6 +208,100 @@
       <div class="anomalies-list" id="anomalies-list"></div>
     </section>
 
+    <!-- VIEW 4: HELP, SPECS (API NINJAS) & REPAIR GUIDES -->
+    <section class="view-panel" id="view-help" aria-labelledby="heading-help">
+      <div class="section-header">
+        <h2 class="section-title" id="heading-help">Ajuda, Fichas Técnicas &amp; Reparação</h2>
+        <button type="button" class="btn btn-sm" id="btn-help-fill-active">Carregar carro selecionado</button>
+      </div>
+
+      <div class="help-stack">
+        <!-- API Ninjas Key Config (stored locally only) -->
+        <article class="help-card">
+          <div class="help-card-head">
+            <div>
+              <h3 class="help-card-title">Integração API Ninjas (Detalhes de Marcas, Modelos &amp; VIN)</h3>
+              <p class="help-card-sub">A tua chave fica guardada apenas localmente neste dispositivo (nunca é publicada no GitHub).</p>
+            </div>
+            <span class="status-badge status-neutral" id="api-key-status">Por configurar</span>
+          </div>
+          <form id="form-api-key" class="api-key-row" autocomplete="off">
+            <label for="input-ninja-key" class="sr-only">Chave API Ninjas</label>
+            <input type="password" id="input-ninja-key" class="input" placeholder="Cola aqui a tua X-Api-Key da API Ninjas..." />
+            <button type="submit" class="btn btn-primary btn-sm">Guardar Chave</button>
+            <button type="button" class="btn btn-sm btn-ghost" id="btn-clear-api-key">Limpar</button>
+          </form>
+        </article>
+
+        <!-- Search Car Specs & VIN via API Ninjas -->
+        <article class="help-card">
+          <div class="help-card-head">
+            <div>
+              <h3 class="help-card-title">Consultar Detalhes da Marca / Modelo</h3>
+              <p class="help-card-sub">Busca especificações técnicas, gerações, códigos de chassis, motorizações e descodifica VIN.</p>
+            </div>
+          </div>
+
+          <form id="form-ninja-car" class="form-grid" autocomplete="off">
+            <div class="field">
+              <label for="help-make">Marca *</label>
+              <input type="text" id="help-make" class="input" placeholder="Ex.: Peugeot, Volkswagen, BMW" required />
+            </div>
+            <div class="field">
+              <label for="help-model">Modelo</label>
+              <input type="text" id="help-model" class="input" placeholder="Ex.: 407, Golf, 3 Series" />
+            </div>
+            <div class="field">
+              <label for="help-year">Ano (opcional)</label>
+              <input type="number" id="help-year" class="input tabular" min="1950" max="2035" placeholder="Ex.: 2006" />
+            </div>
+            <div class="field" style="justify-content:flex-end;">
+              <button type="submit" class="btn btn-primary" id="btn-search-ninja-car">Procurar na API Ninjas</button>
+            </div>
+          </form>
+
+          <form id="form-ninja-vin" class="api-key-row" autocomplete="off" style="padding-top:8px;border-top:1px solid var(--border);">
+            <label for="help-vin" class="sr-only">VIN / Nº de Quadro</label>
+            <input type="text" id="help-vin" class="input" maxlength="17" placeholder="Ou cola o VIN / Nº de Quadro (17 caracteres)..." style="text-transform:uppercase;" />
+            <button type="submit" class="btn btn-sm" id="btn-search-ninja-vin">Descodificar VIN</button>
+          </form>
+
+          <div id="help-spec-results"></div>
+        </article>
+
+        <!-- Repair Modes & OBD Troubleshooting -->
+        <article class="help-card">
+          <div class="help-card-head">
+            <div>
+              <h3 class="help-card-title">Modos de Reparação &amp; Códigos OBD-II</h3>
+              <p class="help-card-sub">Consulta causas prováveis, passos de reparação e tutoriais diretos para o teu modelo.</p>
+            </div>
+          </div>
+
+          <div id="help-open-anomalies" hidden></div>
+
+          <div class="toolbar" style="margin-bottom:4px;">
+            <div class="search-box">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+              </svg>
+              <input type="search" id="search-guides" class="input" placeholder="Pesquisar código OBD (P0401, P1351, P0299...) ou peça (travões, EGR, FAP, distribuição)..." aria-label="Pesquisar guias de reparação" />
+            </div>
+          </div>
+
+          <div class="filter-pills" id="guide-cat-pills" role="group" aria-label="Filtrar guias">
+            <button type="button" class="pill active" data-guide-cat="all">Todos</button>
+            <button type="button" class="pill" data-guide-cat="obd">Erros OBD-II</button>
+            <button type="button" class="pill" data-guide-cat="motor">Motor / FAP / EGR</button>
+            <button type="button" class="pill" data-guide-cat="travoes">Travões &amp; Suspensão</button>
+            <button type="button" class="pill" data-guide-cat="revisao">Revisão &amp; Elétrica</button>
+          </div>
+
+          <div class="guides-grid" id="help-guides-list"></div>
+        </article>
+      </div>
+    </section>
+
     <!-- VIEW 3: ANALYTICS -->
     <section class="view-panel" id="view-analytics" aria-labelledby="heading-analytics">
       <div class="section-header">
@@ -266,6 +363,10 @@
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
       <span>Anomalias</span>
       <span class="nav-badge" id="badge-mobile-anomalies" hidden>0</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="help" id="nav-mobile-help">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76Z"/></svg>
+      <span>Ajuda</span>
     </button>
     <button type="button" class="nav-btn" data-tab="analytics" id="nav-mobile-analytics">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>

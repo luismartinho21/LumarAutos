@@ -186,6 +186,237 @@
     baixa: { label: 'Baixa', badgeClass: 'status-neutral', rank: 1 }
   };
 
+  const NINJA_KEY_STORAGE = 'lumarautos_ninja_api_key';
+
+  const REPAIR_GUIDES = [
+    {
+      id: 'obd-p0401',
+      cat: 'obd',
+      code: 'P0401 / P0402',
+      title: 'Válvula EGR — Fluxo insuficiente ou excessivo',
+      difficulty: 'Intermédio',
+      causes: 'Acúmulo de carvão na válvula EGR, conduta entupida, válvula presa aberta/fechada ou sensor de pressão diferencial.',
+      steps: [
+        'Lê os valores em tempo real via OBD (posição pedida vs. posição real da EGR).',
+        'Desmonta a válvula EGR e limpa os depósitos de carvão com spray limpa-EGR/admissão.',
+        'Verifica tubos de vácuo e ficha elétrica quanto a fissuras ou mau contacto.',
+        'Se o atuador elétrico estiver preso ou queimado, substitui a válvula e faz aprendizagem/reset via diagnóstico.'
+      ],
+      yt: 'EGR valve cleaning replacement',
+      part: 'valvula EGR'
+    },
+    {
+      id: 'obd-p1351',
+      cat: 'obd',
+      code: 'P1351 / P0380',
+      title: 'Sistema de pré-aquecimento — Velas ou Relé (muito comum em Diesel / HDi)',
+      difficulty: 'Fácil / Intermédio',
+      causes: 'Uma ou mais velas de incandescência queimadas ou relé de pré-aquecimento avariado.',
+      steps: [
+        'Mede a resistência de cada vela com multímetro (vela boa: ~0,5 a 2 Ω; circuito aberto = queimada).',
+        'Verifica se chega 12V à cablagem das velas ao ligar a ignição a frio.',
+        'Aplica desengripante antes de desapertar velas presas e usa chave dinamométrica para não partir na cabeça do motor.',
+        'Se todas as velas estiverem boas, substitui o relé de pré-aquecimento.'
+      ],
+      yt: 'glow plugs relay replacement P1351',
+      part: 'velas incandescencia rele'
+    },
+    {
+      id: 'obd-p2002',
+      cat: 'motor',
+      code: 'P2002 / P1445 / FAP',
+      title: 'Filtro de Partículas (FAP / DPF) obstruído ou aditivo baixo',
+      difficulty: 'Oficina / Intermédio',
+      causes: 'Percursos curtos frequentes sem regeneração, sensor de pressão diferencial avariado, tubos rotos ou aditivo Eolys no fim.',
+      steps: [
+        'Inspeciona primeiro os dois tubos de borracha do sensor de pressão diferencial (muitas vezes estão rasgados).',
+        'Verifica nível de fuligem e nível do depósito de aditivo (nos PSA/Peugeot-Citroën, aditivo Eolys).',
+        'Com o motor quente, faz trajeto em autoestrada (20–30 min a ~2.500–3.000 rpm) ou regeneração forçada via máquina.',
+        'Se estiver colmatado (>80%), desmonta para limpeza profissional ou substituição e faz reset do contador.'
+      ],
+      yt: 'DPF FAP cleaning pressure sensor replacement',
+      part: 'sensor pressao diferencial FAP DPF'
+    },
+    {
+      id: 'obd-p0299',
+      cat: 'motor',
+      code: 'P0299',
+      title: 'Subpressão do Turbo — Perda de potência / Modo de segurança',
+      difficulty: 'Intermédio / Oficina',
+      causes: 'Fuga de ar nas tubagens do intercooler, eletroválvula N75/vácuo avariada, geometria variável presa ou folga no turbo.',
+      steps: [
+        'Inspeciona visualmente todos os tubos de admissão e intercooler (procura manchas de óleo ou rasgões).',
+        'Testa as linhas de vácuo e a eletroválvula de comando da geometria do turbo.',
+        'Verifica se a haste do atuador do turbo se mexe suavemente ao ligar o motor.',
+        'Confirma pressão do sensor MAP em carga via OBD antes de condenar o turbo.'
+      ],
+      yt: 'P0299 turbo underboost fix boost leak',
+      part: 'eletrovalvula turbo tubo intercooler'
+    },
+    {
+      id: 'obd-p0101',
+      cat: 'obd',
+      code: 'P0101 / P0102',
+      title: 'Medidor de Massa de Ar (Caudalímetro / MAF)',
+      difficulty: 'Fácil',
+      causes: 'Sensor MAF sujo, filtro de ar entupido ou entrada falsa de ar depois do sensor.',
+      steps: [
+        'Verifica o estado do filtro de ar e se a caixa/tubo de admissão estão bem selados.',
+        'Desliga a ficha, retira o sensor MAF e limpa o filamento apenas com spray específico limpa-MAF (nunca tocar!).',
+        'Deixa secar completamente, volta a montar e apaga o erro para testar.',
+        'Se o erro voltar, substitui por sensor OEM (Bosch/Siemens/VDO).'
+      ],
+      yt: 'MAF sensor cleaning replacement P0101',
+      part: 'medidor massa ar MAF'
+    },
+    {
+      id: 'obd-p0420',
+      cat: 'obd',
+      code: 'P0420',
+      title: 'Eficiência do Catalisador abaixo do limite (Gasolina)',
+      difficulty: 'Intermédio',
+      causes: 'Sonda lambda pós-catalisador gasta, fuga no escape antes da sonda ou catalisador degradado.',
+      steps: [
+        'Verifica fugas de escape junto ao coletor, flexível e uniões.',
+        'Compara os gráficos das sondas lambda 1 (oscilante) e lambda 2 (deve ser estável) via OBD.',
+        'Se a sonda 2 estiver lenta ou errática, substitui a sonda lambda primeiro.',
+        'Se a sonda 2 espelhar a sonda 1 com escape estanque, o catalisador precisa de substituição.'
+      ],
+      yt: 'P0420 oxygen sensor catalytic converter diagnosis',
+      part: 'sonda lambda catalisador'
+    },
+    {
+      id: 'obd-p0087',
+      cat: 'motor',
+      code: 'P0087',
+      title: 'Pressão baixa na rampa de combustível (Common Rail)',
+      difficulty: 'Intermédio / Oficina',
+      causes: 'Filtro de combustível entupido, entrada de ar no circuito, regulador de pressão ou injetor com retorno excessivo.',
+      steps: [
+        'Substitui primeiro o filtro de gasóleo/gasolina e purga bem o ar do circuito.',
+        'Verifica se há bolhas de ar nos tubos transparentes ou fugas junto aos injetores.',
+        'Faz teste de retorno dos injetores com provetas para detetar algum injetor a perder pressão.',
+        'Verifica válvula reguladora de pressão na bomba de alta pressão e sensor da rampa.'
+      ],
+      yt: 'P0087 fuel rail pressure low fuel filter',
+      part: 'filtro combustivel regulador pressao'
+    },
+    {
+      id: 'obd-p0300',
+      cat: 'obd',
+      code: 'P0300–P0304',
+      title: 'Falha de ignição / Ralentí irregular / Motor a tremer',
+      difficulty: 'Fácil / Intermédio',
+      causes: 'Velas gastas, bobine de ignição avariada, cablagem ou injetor entupido.',
+      steps: [
+        'Identifica o cilindro com falha (P0301 = cil. 1, P0302 = cil. 2, etc.).',
+        'Troca a bobine desse cilindro com outro cilindro e vê se o erro muda de cilindro (confirma bobine avariada).',
+        'Inspeciona o estado das velas (folga, óleo no poço, cerâmica rachada).',
+        'Se o erro continuar no mesmo cilindro, testa o injetor e a compressão.'
+      ],
+      yt: 'misfire ignition coil spark plugs replacement',
+      part: 'bobine ignicao velas'
+    },
+    {
+      id: 'guide-oil',
+      cat: 'revisao',
+      code: 'Revisão',
+      title: 'Mudança de Óleo e Filtros (Óleo, Ar, Habitáculo, Combustível)',
+      difficulty: 'Fácil (DIY)',
+      causes: 'Manutenção periódica essencial (normalmente 10.000–15.000 km ou 12 meses).',
+      steps: [
+        'Aquece ligeiramente o motor (5 min), coloca o carro nivelado e seguro em preguiças.',
+        'Retira o bujão do cárter com recipiente por baixo e deixa escorrer totalmente; coloca anilha nova no bujão.',
+        'Substitui o filtro de óleo (lubrifica o o-ring novo com óleo limpo antes de apertar à mão/binário).',
+        'Enche com óleo na viscosidade e norma exata do fabricante, liga 30s, verifica fugas e confirma o nível na vareta.',
+        'Faz reset do indicador de revisão no painel.'
+      ],
+      yt: 'oil and filter change service reset',
+      part: 'kit revisao oleo filtros'
+    },
+    {
+      id: 'guide-brakes',
+      cat: 'travoes',
+      code: 'Travões',
+      title: 'Substituição de Pastilhas e Discos de Travão',
+      difficulty: 'Intermédio (DIY)',
+      causes: 'Chiadeira metálica, vibração no volante ao travar, espessura < 3 mm ou aviso de desgaste no painel.',
+      steps: [
+        'Calça as rodas, levanta o carro e apoia sempre em preguiças antes de tirar a roda.',
+        'Desmonta a pinça (nunca deixes pendurada pelo tubo flexível — prende com gancho/braçadeira).',
+        'Limpa os guias da pinça, lubrifica os pinos deslizantes com massa própria e limpa o cubo antes de montar discos novos.',
+        'Recua o êmbolo (atenção: pinças traseiras com travão de mão exigem ferramenta de rotação ou modo serviço eletrónico).',
+        'Antes de conduzir, bombeia o pedal do travão várias vezes até ficar firme e verifica o nível do óleo de travões.'
+      ],
+      yt: 'front brake pads and rotors replacement',
+      part: 'pastilhas discos travao'
+    },
+    {
+      id: 'guide-timing',
+      cat: 'motor',
+      code: 'Distribuição',
+      title: 'Kit Correia de Distribuição e Bomba de Água',
+      difficulty: 'Oficina recomendada',
+      causes: 'Preventivo segundo plano do fabricante (normalmente 100.000–160.000 km ou 5–10 anos) ou ruído nos rolamentos/fuga na bomba.',
+      steps: [
+        'Troca sempre o kit completo: correia, tensor, rolamentos guia, bomba de água e correia de acessórios.',
+        'Trava obrigatoriamente cambota, árvore de cames e bomba de alta pressão com os pinos de ponto corretos.',
+        'Roda a cambota 2 voltas completas à mão após montar para confirmar que o ponto está exato sem interferência.',
+        'Substitui o anticongelante e purga totalmente o circuito de refrigeração.'
+      ],
+      yt: 'timing belt water pump replacement',
+      part: 'kit correia distribuicao bomba agua'
+    },
+    {
+      id: 'guide-clutch',
+      cat: 'motor',
+      code: 'Embraiagem',
+      title: 'Embraiagem e Volante Bimassa — Diagnóstico',
+      difficulty: 'Oficina',
+      causes: 'Desgaste do disco/rolamento de encosto ou folga excessiva no volante bimassa.',
+      steps: [
+        'Teste de patinagem: em 4ª/5ª velocidade a baixa rotação, acelera a fundo — se as rotações sobem sem ganhar velocidade, o disco está gasto.',
+        'Ruído metálico ou vibração ao ralentí que muda ao pisar a embraiagem aponta para volante bimassa ou rolamento de encosto.',
+        'Pedal em baixo sem pressão pode ser apenas bomba principal ou recetor hidráulico (verifica nível de líquido de travões).',
+        'Ao abrir a caixa, compensa substituir o kit completo (disco, prensa, rolamento e bimassa se tiver folga).'
+      ],
+      yt: 'clutch dual mass flywheel replacement symptoms',
+      part: 'kit embraiagem volante bimassa'
+    },
+    {
+      id: 'guide-battery',
+      cat: 'revisao',
+      code: 'Elétrica / ABS',
+      title: 'Bateria, Alternador e Sensores ABS de Roda',
+      difficulty: 'Fácil (DIY)',
+      causes: 'Arranque lento, luz de bateria acesa ou erros aleatórios de ABS/ESP.',
+      steps: [
+        'Mede a bateria com motor desligado: saudável = 12,5V–12,7V; abaixo de 12,1V está fraca/descarregada.',
+        'Com o motor a trabalhar, mede novamente nos bornes: deve marcar 13,8V–14,5V (se ficar nos 12V, o alternador não carrega).',
+        'Para erro ABS/ESP numa roda específica, limpa o sensor ABS e a pista magnética do rolamento e verifica o cabo.',
+        'Em carros com Start-Stop (AGM/EFB), regista a bateria nova via OBD após a troca.'
+      ],
+      yt: 'battery alternator test ABS wheel speed sensor replacement',
+      part: 'bateria sensor ABS'
+    },
+    {
+      id: 'guide-suspension',
+      cat: 'travoes',
+      code: 'Suspensão',
+      title: 'Barulhos na Suspensão / Folgas na Direção (IPO)',
+      difficulty: 'Intermédio',
+      causes: 'Bieletas da barra estabilizadora, sinoblocos dos braços, rótulas de suspensão/direção ou topos de amortecedor.',
+      steps: [
+        'Barulho seco (“toc-toc”) em paralelos ou lombas costuma ser bieletas da estabilizadora ou borrachas da barra.',
+        'Levanta a roda e abana na vertical (12h–6h: folga de rolamento/rótula) e na horizontal (9h–3h: ponteira/barra de direção).',
+        'Inspeciona fole de transmissão/direção rasgados e fugas de óleo nos amortecedores.',
+        'Depois de substituir braços, ponteiras ou amortecedores, faz sempre alinhamento de direção.'
+      ],
+      yt: 'suspension clunk sway bar link control arm replacement',
+      part: 'bieleta braco suspensao rotula'
+    }
+  ];
+
   /* -------------------- App State -------------------- */
   let state = null;
   let currentTab = 'history';
@@ -194,6 +425,9 @@
   let searchQuery = '';
   let filterAnomStatus = 'open';
   let anomSearchQuery = '';
+  let filterGuideCat = 'all';
+  let guideSearchQuery = '';
+  let lastNinjaSpecs = [];
   let draftPhotos = [];
   let draftAnomPhotos = [];
   let deferredInstallPrompt = null;
@@ -337,6 +571,7 @@
       });
       updateReminderBadges(0);
       updateAnomalyBadges(0);
+      renderHelp();
       return;
     }
 
@@ -375,6 +610,7 @@
     renderHistory(records, car);
     renderReminders(reminders);
     renderAnomalies(anomalies);
+    renderHelp();
     renderAnalytics(records);
     renderGarage(car.id);
   }
@@ -1901,6 +2137,527 @@
         showToast(window.location.href);
       }
     });
+
+    // Help tab: API Ninjas Key, Car Specs Lookup, VIN Decode, Repair Guides
+    $('#form-api-key').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const key = $('#input-ninja-key').value.trim();
+      if (!key) {
+        showToast('Cola primeiro a tua chave da API Ninjas.');
+        return;
+      }
+      localStorage.setItem(NINJA_KEY_STORAGE, key);
+      updateApiKeyUI();
+      showToast('Chave API Ninjas guardada neste dispositivo');
+    });
+
+    $('#btn-clear-api-key').addEventListener('click', () => {
+      localStorage.removeItem(NINJA_KEY_STORAGE);
+      $('#input-ninja-key').value = '';
+      updateApiKeyUI();
+      showToast('Chave removida');
+    });
+
+    $('#btn-help-fill-active').addEventListener('click', () => {
+      const car = getActiveCar();
+      if (!car) {
+        showToast('Ainda não tens nenhum carro selecionado.');
+        return;
+      }
+      $('#help-make').value = car.make || '';
+      $('#help-model').value = (car.model || '').split(' ')[0] || car.model || '';
+      $('#help-year').value = car.year || '';
+      $('#help-vin').value = car.vin || '';
+      renderRepairGuides();
+      showToast(`Dados de ${car.make} ${car.model} carregados`);
+    });
+
+    $('#form-ninja-car').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const make = $('#help-make').value.trim();
+      const model = $('#help-model').value.trim();
+      const year = $('#help-year').value.trim();
+      if (!make) return;
+      renderRepairGuides();
+      await searchNinjaCars(make, model, year);
+    });
+
+    $('#form-ninja-vin').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const vin = $('#help-vin').value.trim().toUpperCase();
+      if (vin.length < 7) {
+        showToast('Insere um VIN / Nº de Quadro válido.');
+        return;
+      }
+      await decodeNinjaVin(vin);
+    });
+
+    $('#search-guides').addEventListener('input', (e) => {
+      guideSearchQuery = e.target.value;
+      renderRepairGuides();
+    });
+
+    $('#guide-cat-pills').addEventListener('click', (e) => {
+      const pill = e.target.closest('.pill');
+      if (!pill) return;
+      filterGuideCat = pill.dataset.guideCat;
+      $$('#guide-cat-pills .pill').forEach((p) => p.classList.toggle('active', p === pill));
+      renderRepairGuides();
+    });
+
+    $('#help-open-anomalies').addEventListener('click', (e) => {
+      const chip = e.target.closest('[data-help-anom-q]');
+      if (!chip) return;
+      guideSearchQuery = chip.dataset.helpAnomQ;
+      $('#search-guides').value = guideSearchQuery;
+      filterGuideCat = 'all';
+      $$('#guide-cat-pills .pill').forEach((p) => p.classList.toggle('active', p.dataset.guideCat === 'all'));
+      renderRepairGuides();
+    });
+
+    $('#help-spec-results').addEventListener('click', async (e) => {
+      const saveBtn = e.target.closest('[data-save-spec-idx]');
+      if (saveBtn) {
+        const car = getActiveCar();
+        const specText = lastNinjaSpecs[Number(saveBtn.dataset.saveSpecIdx)];
+        if (!car) {
+          showToast('Adiciona primeiro um carro para guardar especificações.');
+          return;
+        }
+        if (specText) {
+          car.specs = car.specs ? `${car.specs}\n${specText}` : specText;
+          await persistAndRender();
+          showToast(`Especificações guardadas em ${car.plate}`);
+        }
+        return;
+      }
+      const applyVinBtn = e.target.closest('[data-apply-vin]');
+      if (applyVinBtn) {
+        const payload = JSON.parse(applyVinBtn.dataset.applyVin);
+        const car = getActiveCar();
+        if (car) {
+          if (payload.vin) car.vin = payload.vin;
+          if (payload.manufacturer && !car.make) car.make = payload.manufacturer;
+          if (payload.model && !car.model) car.model = payload.model;
+          if (payload.year && !car.year) car.year = Number(payload.year);
+          const extra = [payload.country ? `Origem: ${payload.country}` : null, payload.class ? `Carroçaria: ${payload.class}` : null].filter(Boolean).join(' · ');
+          if (extra && !(car.specs || '').includes(extra)) {
+            car.specs = car.specs ? `${car.specs}\n${extra}` : extra;
+          }
+          await persistAndRender();
+          showToast(`Dados do VIN guardados em ${car.plate}`);
+        } else {
+          openCarModal();
+          if (payload.manufacturer) $('#car-make').value = payload.manufacturer;
+          if (payload.model) $('#car-model').value = payload.model;
+          if (payload.year) $('#car-year').value = payload.year;
+          if (payload.vin) $('#car-vin').value = payload.vin;
+        }
+      }
+    });
+
+    $('#help-guides-list').addEventListener('click', async (e) => {
+      const addRemBtn = e.target.closest('[data-guide-to-rem]');
+      if (addRemBtn) {
+        const car = getActiveCar();
+        if (!car) {
+          showToast('Adiciona primeiro um carro na garagem.');
+          openCarModal();
+          return;
+        }
+        state.reminders.push({
+          id: uid(),
+          carId: car.id,
+          title: addRemBtn.dataset.guideToRem,
+          category: 'manutencao',
+          dueDate: null,
+          dueKm: null,
+          repeatMonths: null,
+          repeatKm: null,
+          notes: addRemBtn.dataset.guideNote || ''
+        });
+        await persistAndRender();
+        showToast('Adicionado a "A Trocar & Alertas"');
+      }
+    });
+  }
+
+  /* -------------------- Help, API Ninjas & Repair Guides -------------------- */
+  function getNinjaApiKey() {
+    return (localStorage.getItem(NINJA_KEY_STORAGE) || '').trim();
+  }
+
+  function updateApiKeyUI() {
+    const key = getNinjaApiKey();
+    const badge = $('#api-key-status');
+    const inp = $('#input-ninja-key');
+    if (badge) {
+      badge.textContent = key ? 'Ligada localmente' : 'Por configurar';
+      badge.className = `status-badge ${key ? 'status-ok' : 'status-neutral'}`;
+    }
+    if (inp && key && !inp.value) {
+      inp.value = key;
+    }
+  }
+
+  function getVehicleQueryContext() {
+    const makeInp = ($('#help-make') && $('#help-make').value.trim()) || '';
+    const modelInp = ($('#help-model') && $('#help-model').value.trim()) || '';
+    const yearInp = ($('#help-year') && $('#help-year').value.trim()) || '';
+    if (makeInp) return [makeInp, modelInp, yearInp].filter(Boolean).join(' ');
+    const car = getActiveCar();
+    if (!car) return '';
+    return [car.make, car.model, car.year].filter(Boolean).join(' ');
+  }
+
+  function renderHelp() {
+    updateApiKeyUI();
+
+    const car = getActiveCar();
+    const anomWrap = $('#help-open-anomalies');
+    if (anomWrap) {
+      const openAnoms = car ? getCarAnomalies(car.id).filter((a) => a.status !== 'resolved') : [];
+      if (openAnoms.length) {
+        anomWrap.hidden = false;
+        anomWrap.className = 'anomaly-shortcut-bar';
+        anomWrap.innerHTML =
+          '<strong>Anomalias abertas neste carro:</strong>' +
+          openAnoms
+            .map((a) => {
+              const qVal = a.obdCode || a.title;
+              return `<button type="button" class="quick-chip" data-help-anom-q="${escapeHtml(qVal)}">${a.obdCode ? `${escapeHtml(a.obdCode)} · ` : ''}${escapeHtml(a.title)}</button>`;
+            })
+            .join('');
+      } else {
+        anomWrap.hidden = true;
+        anomWrap.innerHTML = '';
+      }
+    }
+
+    renderRepairGuides();
+  }
+
+  function renderRepairGuides() {
+    const container = $('#help-guides-list');
+    if (!container) return;
+
+    const q = guideSearchQuery.trim().toLowerCase();
+    const vehicleCtx = getVehicleQueryContext();
+
+    const matches = REPAIR_GUIDES.filter((g) => {
+      if (filterGuideCat !== 'all' && g.cat !== filterGuideCat) return false;
+      if (q) {
+        const hay = `${g.code} ${g.title} ${g.causes} ${g.steps.join(' ')} ${g.part}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const cards = matches.map((g) => {
+      const ytQuery = encodeURIComponent(`${vehicleCtx ? `${vehicleCtx} ` : ''}${g.yt}`);
+      const webQuery = encodeURIComponent(`${vehicleCtx ? `${vehicleCtx} ` : ''}${g.code} ${g.title} reparação`);
+      const partsQuery = encodeURIComponent(`${vehicleCtx ? `${vehicleCtx} ` : ''}${g.part} peças`);
+      return `
+        <article class="guide-card">
+          <div class="anomaly-meta">
+            <span class="obd-pill">${escapeHtml(g.code)}</span>
+            <span class="status-badge status-neutral">${escapeHtml(g.difficulty)}</span>
+          </div>
+          <h4 class="record-title">${escapeHtml(g.title)}</h4>
+          <div class="record-workshop"><strong>Causas prováveis:</strong> ${escapeHtml(g.causes)}</div>
+          <ol class="guide-steps">
+            ${g.steps.map((s) => `<li>${escapeHtml(s)}</li>`).join('')}
+          </ol>
+          <div class="guide-actions">
+            <a class="btn btn-sm btn-primary" href="https://www.youtube.com/results?search_query=${ytQuery}" target="_blank" rel="noopener noreferrer">Vídeos Tutorial</a>
+            <a class="btn btn-sm" href="https://www.google.com/search?q=${webQuery}" target="_blank" rel="noopener noreferrer">Guia Técnico</a>
+            <a class="btn btn-sm" href="https://www.google.com/search?q=${partsQuery}" target="_blank" rel="noopener noreferrer">Peças</a>
+            <button type="button" class="btn btn-sm btn-ghost" data-guide-to-rem="${escapeHtml(g.title)}" data-guide-note="${escapeHtml(`${g.code} — ${g.causes}`)}">+ A Trocar</button>
+          </div>
+        </article>
+      `;
+    });
+
+    // If user typed a custom OBD code or symptom not in built-in list, show a direct repair lookup card
+    if (q && !matches.length) {
+      const rawQ = guideSearchQuery.trim();
+      const ytQ = encodeURIComponent(`${vehicleCtx ? `${vehicleCtx} ` : ''}${rawQ} repair tutorial`);
+      const webQ = encodeURIComponent(`${vehicleCtx ? `${vehicleCtx} ` : ''}${rawQ} como reparar diagnostico`);
+      const obdQ = encodeURIComponent(`OBD2 ${rawQ} causas solucao`);
+      cards.push(`
+        <article class="guide-card" style="grid-column:1/-1;">
+          <div class="anomaly-meta">
+            <span class="obd-pill">${escapeHtml(rawQ.toUpperCase())}</span>
+            ${vehicleCtx ? `<span class="status-badge status-ok">${escapeHtml(vehicleCtx)}</span>` : ''}
+          </div>
+          <h4 class="record-title">Pesquisa de reparação para "${escapeHtml(rawQ)}"</h4>
+          <p class="record-notes" style="margin-top:0;">Usa os atalhos abaixo para abrir diretamente tutoriais em vídeo, diagnóstico técnico e peças para este sintoma/código.</p>
+          <div class="guide-actions">
+            <a class="btn btn-sm btn-primary" href="https://www.youtube.com/results?search_query=${ytQ}" target="_blank" rel="noopener noreferrer">Ver Vídeos no YouTube</a>
+            <a class="btn btn-sm" href="https://www.google.com/search?q=${webQ}" target="_blank" rel="noopener noreferrer">Modo de Reparação</a>
+            <a class="btn btn-sm" href="https://www.google.com/search?q=${obdQ}" target="_blank" rel="noopener noreferrer">Significado OBD-II</a>
+            <button type="button" class="btn btn-sm btn-ghost" data-guide-to-rem="Verificar / Reparar: ${escapeHtml(rawQ)}">+ A Trocar</button>
+          </div>
+        </article>
+      `);
+    }
+
+    container.innerHTML = cards.join('');
+  }
+
+  async function ninjaFetch(path, params) {
+    const key = getNinjaApiKey();
+    if (!key) {
+      throw new Error('NO_KEY');
+    }
+    const qs = new URLSearchParams();
+    Object.entries(params || {}).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && String(v).trim() !== '') qs.set(k, String(v).trim());
+    });
+    const res = await fetch(`https://api.api-ninjas.com${path}?${qs.toString()}`, {
+      headers: { 'X-Api-Key': key }
+    });
+    const text = await res.text();
+    let json = null;
+    try {
+      json = JSON.parse(text);
+    } catch {
+      json = null;
+    }
+    return { ok: res.ok, status: res.status, data: json, raw: text };
+  }
+
+  async function searchNinjaCars(make, model, year) {
+    const out = $('#help-spec-results');
+    const btn = $('#btn-search-ninja-car');
+    if (!getNinjaApiKey()) {
+      out.innerHTML = '<p style="margin:0;font-size:13px;color:var(--warn);">Cola primeiro a tua chave <strong>X-Api-Key</strong> da API Ninjas no cartão acima e clica em <strong>Guardar Chave</strong>.</p>';
+      $('#input-ninja-key').focus();
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'A pesquisar...';
+    out.innerHTML = '<p style="margin:0;font-size:13px;color:var(--text-muted);">A consultar API Ninjas...</p>';
+    lastNinjaSpecs = [];
+
+    try {
+      // 1. Try v2/cars (full spec sheet on Premium)
+      const v2 = await ninjaFetch('/v2/cars', { make, model, year, limit: 8 });
+      if (v2.ok && Array.isArray(v2.data) && v2.data.length) {
+        renderNinjaCarCards(v2.data, 'v2');
+        return;
+      }
+
+      if (v2.status === 401) {
+        out.innerHTML = '<p style="margin:0;font-size:13px;color:var(--danger);">Chave API Ninjas inválida ou expirada (HTTP 401). Verifica a chave acima.</p>';
+        return;
+      }
+
+      // 2. Fallback for Free plan: v1/cars + v2/carfacets + v2/cargenerations in parallel
+      const facetDims = model ? 'generation,chassis_code,body,fuel,transmission,drive' : 'model,body,fuel,transmission';
+      const [v1, facets, gens] = await Promise.all([
+        ninjaFetch('/v1/cars', { make, model, year, limit: 8 }).catch(() => ({ ok: false })),
+        ninjaFetch('/v2/carfacets', { facets: facetDims, make, model, year }).catch(() => ({ ok: false })),
+        model ? ninjaFetch('/v2/cargenerations', { make, model, limit: 12 }).catch(() => ({ ok: false })) : Promise.resolve({ ok: false })
+      ]);
+
+      const blocks = [];
+
+      if (v1.ok && Array.isArray(v1.data) && v1.data.length) {
+        blocks.push(buildV1CarCardsHtml(v1.data));
+      }
+
+      if (gens.ok && Array.isArray(gens.data) && gens.data.length) {
+        blocks.push(buildGenerationsHtml(make, model, gens.data));
+      }
+
+      if (facets.ok && facets.data && typeof facets.data === 'object' && Object.keys(facets.data).length) {
+        blocks.push(buildFacetsHtml(make, model, facets.data));
+      }
+
+      if (blocks.length) {
+        out.innerHTML = `<div class="spec-results">${blocks.join('')}</div>`;
+      } else {
+        out.innerHTML = `<p style="margin:0;font-size:13px;color:var(--text-muted);">Não foram encontrados registos na API Ninjas para <strong>${escapeHtml([make, model, year].filter(Boolean).join(' '))}</strong>. Tenta usar apenas o nome base do modelo (ex.: <code>407</code> em vez de <code>407 1.6 HDi</code>).</p>`;
+      }
+    } catch (err) {
+      out.innerHTML = `<p style="margin:0;font-size:13px;color:var(--danger);">Não foi possível contactar a API Ninjas (verifica a ligação à internet). ${escapeHtml(err && err.message ? err.message : '')}</p>`;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Procurar na API Ninjas';
+    }
+  }
+
+  function renderNinjaCarCards(items) {
+    const out = $('#help-spec-results');
+    const html = items
+      .map((item) => {
+        const title = [item.make, item.model, item.badge || item.trim || item.name].filter(Boolean).join(' ');
+        const yrs = item.year || [item.year_begin, item.year_end].filter(Boolean).join('–') || '—';
+        const power = item.power_hp ? `${item.power_hp} cv` : item.engine_power || '—';
+        const disp = item.displacement_cc ? `${item.displacement_cc} cc` : item.displacement ? `${item.displacement} L` : '—';
+        const chassis = Array.isArray(item.chassis_codes) && item.chassis_codes.length ? item.chassis_codes.join(', ') : item.chassis_code || '—';
+        const summaryLine = `${title} (${yrs}) · Motor: ${disp} ${power} · ${item.fuel || item.fuel_type || ''} · ${item.transmission || ''} · ${item.drive || ''}${item.engine_code ? ` · Cód. Motor: ${item.engine_code}` : ''}`.replace(/\s+/g, ' ').trim();
+        const idx = lastNinjaSpecs.push(summaryLine) - 1;
+
+        return `
+          <div class="spec-item-card">
+            <div style="font-weight:700;font-size:14px;">${escapeHtml(title)}</div>
+            <div class="spec-kv-grid">
+              <div><span class="spec-kv-label">Anos</span><span class="spec-kv-val tabular">${escapeHtml(String(yrs))}</span></div>
+              <div><span class="spec-kv-label">Combustível</span><span class="spec-kv-val">${escapeHtml(item.fuel || item.fuel_type || '—')}</span></div>
+              <div><span class="spec-kv-label">Potência / Motor</span><span class="spec-kv-val tabular">${escapeHtml(power)} · ${escapeHtml(disp)}</span></div>
+              <div><span class="spec-kv-label">Caixa / Tração</span><span class="spec-kv-val">${escapeHtml(item.transmission || '—')} · ${escapeHtml((item.drive || '—').toUpperCase())}</span></div>
+              <div><span class="spec-kv-label">Chassis / Carroçaria</span><span class="spec-kv-val">${escapeHtml(chassis)} · ${escapeHtml(item.body || item.class || '—')}</span></div>
+              <div><span class="spec-kv-label">Cód. Motor / Cil.</span><span class="spec-kv-val">${escapeHtml(item.engine_code || '—')} · ${escapeHtml(item.cylinders ? `${item.cylinders} cil.` : '—')}</span></div>
+            </div>
+            <div>
+              <button type="button" class="btn btn-sm" data-save-spec-idx="${idx}">Guardar specs no carro atual</button>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+    out.innerHTML = `<div class="spec-results">${html}</div>`;
+  }
+
+  function buildV1CarCardsHtml(items) {
+    return items
+      .map((c) => {
+        const transMap = { a: 'Automática', m: 'Manual' };
+        const fuelMap = { gas: 'Gasolina', diesel: 'Gasóleo', electricity: 'Elétrico' };
+        const trans = transMap[(c.transmission || '').toLowerCase()] || c.transmission || '—';
+        const fuel = fuelMap[(c.fuel_type || '').toLowerCase()] || c.fuel_type || '—';
+        const l100 = c.combination_mpg ? `${(235.215 / Number(c.combination_mpg)).toFixed(1)} L/100km` : '—';
+        const disp = c.displacement ? `${c.displacement} L` : '—';
+        const title = `${(c.make || '').toUpperCase()} ${c.model || ''} (${c.year || ''})`;
+        const summaryLine = `${title} · ${disp} (${c.cylinders || '?'} cil.) · ${fuel} · ${trans} · Tração ${(c.drive || '').toUpperCase()} · Consumo ~${l100}`;
+        const idx = lastNinjaSpecs.push(summaryLine) - 1;
+
+        return `
+          <div class="spec-item-card">
+            <div style="font-weight:700;font-size:14px;">${escapeHtml(title)}</div>
+            <div class="spec-kv-grid">
+              <div><span class="spec-kv-label">Motor</span><span class="spec-kv-val tabular">${escapeHtml(disp)} · ${escapeHtml(c.cylinders ? `${c.cylinders} cil.` : '—')}</span></div>
+              <div><span class="spec-kv-label">Combustível</span><span class="spec-kv-val">${escapeHtml(fuel)}</span></div>
+              <div><span class="spec-kv-label">Caixa</span><span class="spec-kv-val">${escapeHtml(trans)}</span></div>
+              <div><span class="spec-kv-label">Tração</span><span class="spec-kv-val">${escapeHtml((c.drive || '—').toUpperCase())}</span></div>
+              <div><span class="spec-kv-label">Classe</span><span class="spec-kv-val">${escapeHtml(c.class || '—')}</span></div>
+              <div><span class="spec-kv-label">Consumo misto</span><span class="spec-kv-val tabular">${escapeHtml(l100)}</span></div>
+            </div>
+            <div>
+              <button type="button" class="btn btn-sm" data-save-spec-idx="${idx}">Guardar specs no carro atual</button>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+  }
+
+  function buildGenerationsHtml(make, model, gens) {
+    return gens
+      .map((g) => {
+        const yrs = [g.year_begin, g.year_end || 'atual'].filter(Boolean).join('–');
+        const codes = Array.isArray(g.chassis_codes) && g.chassis_codes.length ? g.chassis_codes.join(', ') : '—';
+        const summaryLine = `${make} ${model} ${g.name || ''} (${yrs}) · Chassis: ${codes}`;
+        const idx = lastNinjaSpecs.push(summaryLine) - 1;
+        return `
+          <div class="spec-item-card">
+            <div style="font-weight:700;font-size:14px;">Geração: ${escapeHtml(g.name || `${make} ${model}`)}</div>
+            <div class="spec-kv-grid">
+              <div><span class="spec-kv-label">Produção</span><span class="spec-kv-val tabular">${escapeHtml(yrs || '—')}</span></div>
+              <div><span class="spec-kv-label">Códigos de Chassis</span><span class="spec-kv-val">${escapeHtml(codes)}</span></div>
+            </div>
+            <div>
+              <button type="button" class="btn btn-sm" data-save-spec-idx="${idx}">Guardar na ficha do carro</button>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+  }
+
+  function buildFacetsHtml(make, model, facets) {
+    const labelMap = {
+      model: 'Modelos disponíveis',
+      generation: 'Gerações',
+      chassis_code: 'Códigos de chassis',
+      body: 'Carroçarias',
+      fuel: 'Combustíveis',
+      transmission: 'Caixas',
+      drive: 'Tração'
+    };
+    const rows = Object.entries(facets)
+      .filter(([, arr]) => Array.isArray(arr) && arr.length)
+      .map(([k, arr]) => {
+        const vals = arr
+          .slice(0, 10)
+          .map((x) => x.value)
+          .join(', ');
+        return `<div><span class="spec-kv-label">${escapeHtml(labelMap[k] || k)}</span><span class="spec-kv-val">${escapeHtml(vals)}</span></div>`;
+      })
+      .join('');
+    if (!rows) return '';
+    return `
+      <div class="spec-item-card" style="grid-column:1/-1;">
+        <div style="font-weight:700;font-size:14px;">Resumo API Ninjas — ${escapeHtml([make, model].filter(Boolean).join(' '))}</div>
+        <div class="spec-kv-grid">${rows}</div>
+      </div>
+    `;
+  }
+
+  async function decodeNinjaVin(vin) {
+    const out = $('#help-spec-results');
+    const btn = $('#btn-search-ninja-vin');
+    if (!getNinjaApiKey()) {
+      out.innerHTML = '<p style="margin:0;font-size:13px;color:var(--warn);">Guarda primeiro a tua chave <strong>X-Api-Key</strong> da API Ninjas acima.</p>';
+      $('#input-ninja-key').focus();
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'A descodificar...';
+    out.innerHTML = '<p style="margin:0;font-size:13px;color:var(--text-muted);">A descodificar VIN na API Ninjas...</p>';
+
+    try {
+      const res = await ninjaFetch('/v1/vinlookup', { vin });
+      if (!res.ok || !res.data || res.data.error) {
+        const msg = (res.data && res.data.error) || `Erro HTTP ${res.status}`;
+        out.innerHTML = `<p style="margin:0;font-size:13px;color:var(--danger);">Não foi possível descodificar este VIN: ${escapeHtml(msg)}</p>`;
+        return;
+      }
+      const d = res.data;
+      const payloadAttr = escapeHtml(JSON.stringify({
+        vin: d.vin || vin,
+        manufacturer: d.manufacturer || '',
+        model: d.model || '',
+        year: d.year || '',
+        country: d.country || '',
+        class: d.class || ''
+      }));
+      out.innerHTML = `
+        <div class="spec-item-card">
+          <div style="font-weight:700;font-size:14px;">VIN Descodificado: <span style="font-family:var(--font-mono);">${escapeHtml(d.vin || vin)}</span></div>
+          <div class="spec-kv-grid">
+            <div><span class="spec-kv-label">Fabricante</span><span class="spec-kv-val">${escapeHtml(d.manufacturer || '—')}</span></div>
+            <div><span class="spec-kv-label">Modelo</span><span class="spec-kv-val">${escapeHtml(d.model || '—')}</span></div>
+            <div><span class="spec-kv-label">Ano</span><span class="spec-kv-val tabular">${escapeHtml(String(d.year || '—'))}</span></div>
+            <div><span class="spec-kv-label">País / Região</span><span class="spec-kv-val">${escapeHtml([d.country, d.region].filter(Boolean).join(' · ') || '—')}</span></div>
+            <div><span class="spec-kv-label">Carroçaria</span><span class="spec-kv-val">${escapeHtml(d.class || '—')}</span></div>
+            <div><span class="spec-kv-label">WMI / VDS / VIS</span><span class="spec-kv-val" style="font-family:var(--font-mono);">${escapeHtml([d.wmi, d.vds, d.vis].filter(Boolean).join(' · ') || '—')}</span></div>
+          </div>
+          <div>
+            <button type="button" class="btn btn-sm btn-primary" data-apply-vin="${payloadAttr}">Aplicar dados do VIN ao carro</button>
+          </div>
+        </div>
+      `;
+    } catch {
+      out.innerHTML = '<p style="margin:0;font-size:13px;color:var(--danger);">Erro de rede ao contactar a API Ninjas.</p>';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Descodificar VIN';
+    }
   }
 
   /* -------------------- Bootstrap -------------------- */

@@ -1402,6 +1402,138 @@ button.plate-badge:hover {
   border-top: 1px solid var(--border);
 }
 
+/* Help / API Ninjas & Repair Guides */
+.help-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.help-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 16px 18px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.help-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.help-card-title {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 700;
+}
+
+.help-card-sub {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.api-key-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.api-key-row .input {
+  flex: 1 1 240px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.spec-results {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.spec-item-card {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.spec-kv-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 12px;
+  font-size: 12.5px;
+}
+
+.spec-kv-label {
+  color: var(--text-muted);
+  display: block;
+  font-size: 11px;
+}
+
+.spec-kv-val {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.guides-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.guide-card {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.guide-steps {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.guide-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.anomaly-shortcut-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--warn-soft);
+  border: 1px solid var(--border);
+  align-items: center;
+  font-size: 12.5px;
+}
+
 /* Mobile bottom nav */
 .bottom-nav {
   display: none;
@@ -1422,7 +1554,9 @@ button.plate-badge:hover {
 
   .reminders-grid,
   .charts-grid,
-  .garage-grid {
+  .garage-grid,
+  .spec-results,
+  .guides-grid {
     grid-template-columns: 1fr;
   }
 
@@ -1454,14 +1588,14 @@ button.plate-badge:hover {
     background: var(--surface);
     border-top: 1px solid var(--border);
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(6, 1fr);
   }
 
   .bottom-nav .nav-btn {
     flex-direction: column;
     gap: 3px;
-    font-size: 10.5px;
-    padding: 8px 2px;
+    font-size: 9.5px;
+    padding: 8px 1px;
     border-radius: 0;
     justify-content: center;
   }
@@ -1469,7 +1603,7 @@ button.plate-badge:hover {
   .bottom-nav .nav-badge {
     position: absolute;
     top: 5px;
-    right: calc(50% - 20px);
+    right: calc(50% - 18px);
   }
 }
 
