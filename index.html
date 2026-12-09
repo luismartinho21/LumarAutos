@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>LumarAutos — Histórico do Carro por Matrícula</title>
+  <meta name="description" content="LumarAutos: regista por matrícula tudo o que já trocaste e o que tens de trocar no teu carro — revisões, manutenções, substituições, custos, faturas e alertas offline." />
+  <meta name="theme-color" content="#0f4c5c" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="LumarAutos" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 17h14v-5l-2.2-5.2A2 2 0 0 0 15 5.5H9a2 2 0 0 0-1.8 1.3L5 12v5Z"/>
+            <circle cx="7.5" cy="17.5" r="2"/>
+            <circle cx="16.5" cy="17.5" r="2"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1 class="brand-title">LumarAutos</h1>
+          <span class="brand-sub">Histórico por matrícula</span>
+        </div>
+      </div>
+
+      <nav class="desktop-nav" aria-label="Navegação principal">
+        <button type="button" class="nav-btn active" data-tab="history" id="nav-desktop-history">
+          Histórico
+        </button>
+        <button type="button" class="nav-btn" data-tab="reminders" id="nav-desktop-reminders">
+          A Trocar &amp; Alertas
+          <span class="nav-badge" id="badge-desktop-reminders" hidden>0</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="analytics" id="nav-desktop-analytics">
+          Custos &amp; Km
+        </button>
+        <button type="button" class="nav-btn" data-tab="garage" id="nav-desktop-garage">
+          Garagem &amp; Backup
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-sm" id="btn-install-pwa" hidden>Instalar App</button>
+        <button type="button" class="btn btn-icon" id="btn-toggle-theme" title="Alternar tema claro/escuro" aria-label="Alternar tema">
+          <svg id="icon-theme" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+        </button>
+        <button type="button" class="btn btn-primary btn-sm" id="btn-new-record-top">
+          + Registar
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <!-- Plate-First Quick Access Bar -->
+    <section class="plate-entry-bar" aria-label="Acesso rápido por matrícula">
+      <div class="plate-entry-copy">
+        <span class="plate-entry-title">Pesquisar ou registar por matrícula</span>
+        <span class="plate-entry-hint">Insere a matrícula para abrir o histórico ou adicionar um novo carro</span>
+      </div>
+      <form id="form-plate-lookup" class="plate-lookup-form" autocomplete="off">
+        <div class="plate-input-group">
+          <span class="plate-input-eu">PT</span>
+          <label for="input-plate-lookup" class="sr-only">Matrícula</label>
+          <input
+            type="text"
+            id="input-plate-lookup"
+            class="plate-input"
+            maxlength="8"
+            placeholder="00-AA-00"
+            aria-label="Inserir matrícula"
+          />
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm">Abrir / Novo</button>
+      </form>
+    </section>
+
+    <!-- Initial Peugeot 407 setup prompt -->
+    <div class="setup-banner" id="setup-banner" hidden>
+      <span><strong>Peugeot 407 1.6 (2006) pronto!</strong> Define a tua matrícula real e a quilometragem atual para começares a registar.</span>
+      <div class="setup-banner-actions">
+        <button type="button" class="btn btn-sm btn-primary" id="btn-setup-peugeot">Definir Matrícula &amp; Km</button>
+        <button type="button" class="btn btn-sm btn-ghost" id="btn-dismiss-setup">Mais tarde</button>
+      </div>
+    </div>
+
+    <!-- Active Vehicle Bar -->
+    <section class="vehicle-bar" aria-label="Veículo selecionado" id="vehicle-bar">
+      <div class="vehicle-left">
+        <button type="button" class="plate-badge" id="btn-edit-active-plate" title="Clique para editar matrícula ou dados do carro">
+          <span class="plate-eu">PT</span>
+          <span class="plate-num" id="active-plate">--</span>
+        </button>
+        <div class="vehicle-selector-wrap">
+          <label for="car-switcher" class="sr-only">Selecionar carro</label>
+          <select id="car-switcher" class="vehicle-select"></select>
+          <div class="vehicle-meta" id="active-car-meta"></div>
+        </div>
+      </div>
+
+      <div class="vehicle-right">
+        <button type="button" class="km-chip" id="btn-quick-km" title="Clique para atualizar a quilometragem atual">
+          <div>
+            <div class="km-chip-label">Quilometragem</div>
+            <div class="km-chip-val tabular" id="active-car-km">0 km</div>
+          </div>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+          </svg>
+        </button>
+        <button type="button" class="btn btn-sm" id="btn-print-report" title="Exportar Livro de Revisões em PDF / Imprimir">
+          PDF / Imprimir
+        </button>
+      </div>
+    </section>
+
+    <!-- KPI Strip -->
+    <section class="kpi-grid" aria-label="Resumo do veículo">
+      <article class="kpi-card">
+        <div class="kpi-label">Total gasto (trocado)</div>
+        <div class="kpi-value tabular" id="kpi-total-cost">0,00 €</div>
+        <div class="kpi-sub tabular" id="kpi-total-count">0 intervenções</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-label">Gasto este ano</div>
+        <div class="kpi-value tabular" id="kpi-year-cost">0,00 €</div>
+        <div class="kpi-sub tabular" id="kpi-avg-cost">Média anual: —</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-label">Última intervenção</div>
+        <div class="kpi-value" id="kpi-last-date" style="font-size:17px;">—</div>
+        <div class="kpi-sub" id="kpi-last-title">Sem registos</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-label">Próximo a trocar / alerta</div>
+        <div class="kpi-value" id="kpi-next-alert" style="font-size:17px;">Tudo em dia</div>
+        <div class="kpi-sub" id="kpi-next-alert-sub">Sem alertas pendentes</div>
+      </article>
+    </section>
+
+    <!-- VIEW 1: HISTORY (O QUE TROQUEI) -->
+    <section class="view-panel active" id="view-history" aria-labelledby="heading-history">
+      <div class="section-header">
+        <h2 class="section-title" id="heading-history">Histórico — O que já troquei / fiz</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-sm" id="btn-export-csv">Exportar CSV</button>
+          <button type="button" class="btn btn-sm btn-primary" id="btn-new-record-history">+ Registar Intervenção</button>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="search-box">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+          </svg>
+          <input type="search" id="search-records" class="input" placeholder="Procurar óleo, travões, distribuição, oficina..." aria-label="Procurar no histórico" />
+        </div>
+
+        <select id="filter-year" class="select" style="width:auto;min-width:118px;" aria-label="Filtrar por ano">
+          <option value="all">Todos os anos</option>
+        </select>
+      </div>
+
+      <div class="filter-pills" id="category-pills" role="group" aria-label="Filtrar por categoria" style="margin-bottom:14px;">
+        <button type="button" class="pill active" data-cat="all">Todos</button>
+        <button type="button" class="pill" data-cat="revisao">Revisões</button>
+        <button type="button" class="pill" data-cat="manutencao">Manutenções</button>
+        <button type="button" class="pill" data-cat="substituicao">Substituições</button>
+        <button type="button" class="pill" data-cat="ipo">Inspeção (IPO)</button>
+        <button type="button" class="pill" data-cat="outro">Outros</button>
+      </div>
+
+      <div class="timeline" id="records-list"></div>
+    </section>
+
+    <!-- VIEW 2: REMINDERS (O QUE TENHO DE TROCAR) -->
+    <section class="view-panel" id="view-reminders" aria-labelledby="heading-reminders">
+      <div class="section-header">
+        <h2 class="section-title" id="heading-reminders">O que tenho de trocar &amp; Alertas</h2>
+        <button type="button" class="btn btn-sm btn-primary" id="btn-new-reminder">+ Novo Item / Alerta</button>
+      </div>
+      <div class="reminders-grid" id="reminders-list"></div>
+    </section>
+
+    <!-- VIEW 3: ANALYTICS -->
+    <section class="view-panel" id="view-analytics" aria-labelledby="heading-analytics">
+      <div class="section-header">
+        <h2 class="section-title" id="heading-analytics">Análise de Custos &amp; Quilometragem</h2>
+      </div>
+      <div class="charts-grid">
+        <article class="chart-card">
+          <h3 class="chart-title">Despesas por ano (€)</h3>
+          <div id="chart-yearly"></div>
+        </article>
+        <article class="chart-card">
+          <h3 class="chart-title">Distribuição por categoria</h3>
+          <div id="chart-categories"></div>
+        </article>
+        <article class="chart-card full">
+          <h3 class="chart-title">Evolução da quilometragem</h3>
+          <div id="chart-mileage"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- VIEW 4: GARAGE & BACKUP -->
+    <section class="view-panel" id="view-garage" aria-labelledby="heading-garage">
+      <div class="section-header">
+        <h2 class="section-title" id="heading-garage">A Minha Garagem (por Matrícula)</h2>
+        <button type="button" class="btn btn-sm btn-primary" id="btn-new-car">+ Adicionar Matrícula</button>
+      </div>
+
+      <div class="garage-grid" id="garage-list"></div>
+
+      <section class="backup-panel" aria-label="Cópia de segurança e exportação">
+        <h3>Cópia de Segurança Offline &amp; Relatórios</h3>
+        <p>Todos os registos, matrículas e fotos de faturas ficam guardados localmente neste dispositivo (IndexedDB). Exporta um backup JSON quando quiseres transferir para outro telemóvel ou computador.</p>
+        <div class="backup-actions">
+          <button type="button" class="btn btn-primary" id="btn-export-json">Exportar Backup (.json)</button>
+          <label class="btn" for="input-import-json" style="cursor:pointer;">
+            Importar Backup (.json)
+            <input type="file" id="input-import-json" accept="application/json,.json" hidden />
+          </label>
+          <button type="button" class="btn" id="btn-print-report-garage">Relatório PDF da Matrícula Atual</button>
+          <button type="button" class="btn btn-danger" id="btn-reset-all">Apagar Tudo</button>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="bottom-nav" aria-label="Navegação móvel">
+    <button type="button" class="nav-btn active" data-tab="history" id="nav-mobile-history">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+      <span>Histórico</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="reminders" id="nav-mobile-reminders">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+      <span>A Trocar</span>
+      <span class="nav-badge" id="badge-mobile-reminders" hidden>0</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="analytics" id="nav-mobile-analytics">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+      <span>Custos</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="garage" id="nav-mobile-garage">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14v-5l-2.2-5.2A2 2 0 0 0 15 5.5H9a2 2 0 0 0-1.8 1.3L5 12v5Z"/><circle cx="7.5" cy="17.5" r="2"/><circle cx="16.5" cy="17.5" r="2"/></svg>
+      <span>Garagem</span>
+    </button>
+  </nav>
+
+  <!-- MODAL: Record (Add/Edit) -->
+  <div class="modal-backdrop" id="modal-record" role="dialog" aria-modal="true" aria-labelledby="modal-record-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-record-title">Registar Intervenção</h2>
+        <button type="button" class="btn btn-ghost btn-icon" data-close-modal="modal-record" aria-label="Fechar">✕</button>
+      </div>
+      <form id="form-record">
+        <div class="modal-body">
+          <input type="hidden" id="rec-id" />
+          <input type="hidden" id="rec-from-reminder-id" />
+
+          <div class="field">
+            <label for="rec-car-id">Matrícula / Veículo *</label>
+            <select id="rec-car-id" class="select" required></select>
+          </div>
+
+          <div class="field">
+            <label>Sugestões rápidas</label>
+            <div class="quick-chips" id="record-quick-chips">
+              <button type="button" class="quick-chip" data-title="Revisão (óleo e filtros)" data-cat="revisao">Óleo e filtros</button>
+              <button type="button" class="quick-chip" data-title="Substituição de pastilhas/discos de travão" data-cat="substituicao">Travões</button>
+              <button type="button" class="quick-chip" data-title="Troca de pneus" data-cat="substituicao">Pneus</button>
+              <button type="button" class="quick-chip" data-title="Kit correia de distribuição e bomba de água" data-cat="substituicao">Distribuição</button>
+              <button type="button" class="quick-chip" data-title="Kit embraiagem e volante bimassa" data-cat="substituicao">Embraiagem</button>
+              <button type="button" class="quick-chip" data-title="Filtro de partículas (FAP) / Aditivo Eolys" data-cat="manutencao">FAP / Aditivo</button>
+              <button type="button" class="quick-chip" data-title="Inspeção Periódica (IPO)" data-cat="ipo">Inspeção IPO</button>
+              <button type="button" class="quick-chip" data-title="Substituição de bateria" data-cat="substituicao">Bateria</button>
+              <button type="button" class="quick-chip" data-title="Alinhamento e equilibragem" data-cat="manutencao">Alinhamento</button>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="field full">
+              <label for="rec-title">O que trocaste / fizeste? *</label>
+              <input type="text" id="rec-title" class="input" required placeholder="Ex.: Revisão anual, mudança de óleo e filtros" />
+            </div>
+
+            <div class="field">
+              <label for="rec-category">Categoria *</label>
+              <select id="rec-category" class="select" required>
+                <option value="revisao">Revisão</option>
+                <option value="substituicao">Substituição de peças</option>
+                <option value="manutencao">Manutenção</option>
+                <option value="ipo">Inspeção (IPO)</option>
+                <option value="outro">Outro</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="rec-date">Data *</label>
+              <input type="date" id="rec-date" class="input" required />
+            </div>
+
+            <div class="field">
+              <label for="rec-km">Quilometragem (km) *</label>
+              <input type="number" id="rec-km" class="input tabular" min="0" step="1" required placeholder="Ex.: 215000" />
+            </div>
+
+            <div class="field">
+              <label for="rec-cost">Custo (€)</label>
+              <input type="number" id="rec-cost" class="input tabular" min="0" step="0.01" placeholder="Ex.: 180.00" />
+            </div>
+
+            <div class="field full">
+              <label for="rec-workshop">Oficina / Local</label>
+              <input type="text" id="rec-workshop" class="input" placeholder="Ex.: Oficina local, Feito em casa..." />
+            </div>
+
+            <div class="field full">
+              <label for="rec-notes">Detalhes das peças &amp; Notas</label>
+              <textarea id="rec-notes" class="textarea" placeholder="Marca do óleo, referências das peças trocadas, garantia, observações..."></textarea>
+            </div>
+
+            <div class="field full">
+              <label for="rec-photos">Fotos de faturas ou peças (opcional)</label>
+              <input type="file" id="rec-photos" class="input" accept="image/*" multiple />
+              <div class="photo-preview-list" id="rec-photo-previews"></div>
+            </div>
+
+            <div class="field full" id="rec-schedule-container">
+              <div class="schedule-box">
+                <label class="checkbox-row">
+                  <input type="checkbox" id="rec-schedule-next" />
+                  <span>Agendar a próxima troca em "A Trocar &amp; Alertas"</span>
+                </label>
+                <div class="form-grid" id="rec-schedule-fields" hidden>
+                  <div class="field">
+                    <label for="rec-next-months">Daqui a (meses)</label>
+                    <input type="number" id="rec-next-months" class="input tabular" min="1" max="120" value="12" />
+                  </div>
+                  <div class="field">
+                    <label for="rec-next-km-delta">Ou daqui a (km)</label>
+                    <input type="number" id="rec-next-km-delta" class="input tabular" min="500" step="500" value="15000" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn" data-close-modal="modal-record">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar Registo</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Car (Add/Edit) -->
+  <div class="modal-backdrop" id="modal-car" role="dialog" aria-modal="true" aria-labelledby="modal-car-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-car-title">Registar Carro por Matrícula</h2>
+        <button type="button" class="btn btn-ghost btn-icon" data-close-modal="modal-car" aria-label="Fechar">✕</button>
+      </div>
+      <form id="form-car">
+        <div class="modal-body">
+          <input type="hidden" id="car-id" />
+          <div class="form-grid">
+            <div class="field full">
+              <label for="car-plate">Matrícula *</label>
+              <input type="text" id="car-plate" class="input" required maxlength="8" placeholder="Ex.: 12-AB-34 ou AA-00-BB" style="text-transform:uppercase;font-family:var(--font-mono);font-weight:700;letter-spacing:0.08em;" />
+            </div>
+            <div class="field">
+              <label for="car-make">Marca *</label>
+              <input type="text" id="car-make" class="input" required placeholder="Ex.: Peugeot" />
+            </div>
+            <div class="field">
+              <label for="car-model">Modelo / Motor *</label>
+              <input type="text" id="car-model" class="input" required placeholder="Ex.: 407 1.6 HDi" />
+            </div>
+            <div class="field">
+              <label for="car-year">Ano *</label>
+              <input type="number" id="car-year" class="input tabular" min="1950" max="2035" required placeholder="Ex.: 2006" />
+            </div>
+            <div class="field">
+              <label for="car-fuel">Combustível</label>
+              <select id="car-fuel" class="select">
+                <option value="Gasóleo">Gasóleo</option>
+                <option value="Gasolina">Gasolina</option>
+                <option value="Híbrido">Híbrido</option>
+                <option value="Elétrico">Elétrico</option>
+                <option value="GPL">GPL</option>
+              </select>
+            </div>
+            <div class="field full">
+              <label for="car-km">Quilometragem atual (km) *</label>
+              <input type="number" id="car-km" class="input tabular" min="0" step="1" required placeholder="Ex.: 215000" />
+            </div>
+            <div class="field full">
+              <label for="car-vin">Nº de Quadro / VIN (opcional)</label>
+              <input type="text" id="car-vin" class="input" placeholder="Ex.: VF36D9HZC..." style="text-transform:uppercase;" />
+            </div>
+            <div class="field full">
+              <label for="car-specs">Especificações rápidas (óleo, pneus, filtros...)</label>
+              <textarea id="car-specs" class="textarea" placeholder="Ex.: Óleo 5W-30 (PSA B71 2290) · Pneus 205/60 R16 · Pressão 2.3 bar"></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn" data-close-modal="modal-car">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar Veículo</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Reminder / Pending Replacement -->
+  <div class="modal-backdrop" id="modal-reminder" role="dialog" aria-modal="true" aria-labelledby="modal-reminder-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-reminder-title">Novo Item a Trocar / Alerta</h2>
+        <button type="button" class="btn btn-ghost btn-icon" data-close-modal="modal-reminder" aria-label="Fechar">✕</button>
+      </div>
+      <form id="form-reminder">
+        <div class="modal-body">
+          <input type="hidden" id="rem-id" />
+          <div class="field">
+            <label>Modelos rápidos</label>
+            <div class="quick-chips" id="reminder-quick-chips">
+              <button type="button" class="quick-chip" data-title="Próxima Revisão (Óleo e Filtros)" data-type="revisao" data-months="12" data-km="15000">Revisão</button>
+              <button type="button" class="quick-chip" data-title="Inspeção Periódica (IPO)" data-type="ipo" data-months="12" data-km="">Inspeção (IPO)</button>
+              <button type="button" class="quick-chip" data-title="Pagamento do IUC" data-type="iuc" data-months="12" data-km="">IUC</button>
+              <button type="button" class="quick-chip" data-title="Renovação do Seguro" data-type="seguro" data-months="12" data-km="">Seguro</button>
+              <button type="button" class="quick-chip" data-title="Kit Correia de Distribuição" data-type="substituicao" data-months="60" data-km="120000">Distribuição</button>
+              <button type="button" class="quick-chip" data-title="Pastilhas / Discos de Travão" data-type="substituicao" data-months="" data-km="40000">Travões</button>
+              <button type="button" class="quick-chip" data-title="Trocar Pneus" data-type="substituicao" data-months="" data-km="45000">Pneus</button>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="field full">
+              <label for="rem-title">O que tens de trocar / fazer? *</label>
+              <input type="text" id="rem-title" class="input" required placeholder="Ex.: Pastilhas dianteiras, Revisão, IPO, Distribuição..." />
+            </div>
+            <div class="field">
+              <label for="rem-category">Categoria</label>
+              <select id="rem-category" class="select">
+                <option value="substituicao">Substituição</option>
+                <option value="revisao">Revisão</option>
+                <option value="manutencao">Manutenção</option>
+                <option value="ipo">Inspeção (IPO)</option>
+                <option value="iuc">IUC / Imposto</option>
+                <option value="seguro">Seguro</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="rem-due-date">Data limite (opcional)</label>
+              <input type="date" id="rem-due-date" class="input" />
+            </div>
+            <div class="field">
+              <label for="rem-due-km">Aos (km) (opcional)</label>
+              <input type="number" id="rem-due-km" class="input tabular" min="0" step="100" placeholder="Ex.: 230000" />
+            </div>
+            <div class="field">
+              <label for="rem-repeat-months">Repetir a cada (meses)</label>
+              <input type="number" id="rem-repeat-months" class="input tabular" min="0" placeholder="Ex.: 12" />
+            </div>
+            <div class="field full">
+              <label for="rem-repeat-km">E/ou repetir a cada (km)</label>
+              <input type="number" id="rem-repeat-km" class="input tabular" min="0" step="500" placeholder="Ex.: 15000 (opcional)" />
+            </div>
+            <div class="field full">
+              <label for="rem-notes">Notas / Referência da peça (opcional)</label>
+              <input type="text" id="rem-notes" class="input" placeholder="Ex.: Preço estimado, marca recomendada, oficina..." />
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn" data-close-modal="modal-reminder">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar em "A Trocar"</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Quick KM Update -->
+  <div class="modal-backdrop" id="modal-km" role="dialog" aria-modal="true" aria-labelledby="modal-km-title">
+    <div class="modal" style="max-width:400px;">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-km-title">Atualizar Quilometragem</h2>
+        <button type="button" class="btn btn-ghost btn-icon" data-close-modal="modal-km" aria-label="Fechar">✕</button>
+      </div>
+      <form id="form-km">
+        <div class="modal-body">
+          <div class="field">
+            <label for="quick-km-input">Quilometragem atual (km)</label>
+            <input type="number" id="quick-km-input" class="input tabular" min="0" step="1" required />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn" data-close-modal="modal-km">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Atualizar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Image Lightbox -->
+  <div class="modal-backdrop" id="modal-lightbox" role="dialog" aria-modal="true" aria-label="Pré-visualização de anexo">
+    <div class="modal" style="max-width:760px;">
+      <div class="modal-header">
+        <h2 class="modal-title" id="lightbox-caption">Fatura / Anexo</h2>
+        <button type="button" class="btn btn-ghost btn-icon" data-close-modal="modal-lightbox" aria-label="Fechar">✕</button>
+      </div>
+      <div class="modal-body">
+        <img id="lightbox-img" class="lightbox-img" alt="Fatura anexada" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Printable Report Container -->
+  <section id="print-report" aria-hidden="true"></section>
+
+  <!-- Toast notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
